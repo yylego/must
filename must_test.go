@@ -8,11 +8,17 @@
 package must_test
 
 import (
+	"io"
+	"runtime"
 	"testing"
 
 	"github.com/pkg/errors"
 	"github.com/stretchr/testify/require"
 	"github.com/yylego/must"
+	"github.com/yylego/zaplog"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
+	"go.uber.org/zap/zaptest/observer"
 )
 
 // TestTrue tests boolean true assertion
@@ -412,7 +418,9 @@ func TestNull(t *testing.T) {
 	must.Null(example)
 
 	require.Panics(t, func() {
-		must.Null(&Example{S: "abc"})
+		must.Null(&Example{
+			S: "abc",
+		})
 	})
 }
 
@@ -422,11 +430,68 @@ func TestNull(t *testing.T) {
 // TestFull 测试非 nil 指针断言并返回
 // 检查 Full 返回非 nil 指针并在 nil 指针时 panic
 func TestFull(t *testing.T) {
-	res := must.Full(&Example{S: "abc"})
+	res := must.Full(&Example{
+		S: "abc",
+	})
 	require.Equal(t, "abc", res.S)
 
 	require.Panics(t, func() {
 		var example *Example
 		must.Full(example)
 	})
+}
+
+// TestPanicCause checks Done and Must panic with the given error itself, so recover() gets that same error back
+// TestPanicCause 检查 Done 和 Must 直接用收到的错误触发 panic，recover() 拿到的就是同一个错误
+func TestPanicCause(t *testing.T) {
+	cause := errors.New("sample")
+
+	require.PanicsWithValue(t, cause, func() { must.Done(cause) })
+	require.PanicsWithValue(t, cause, func() { must.Must(cause) })
+	require.PanicsWithError(t, "VALUE IS FALSE(SHOULD BE TRUE)", func() { must.True(false) })
+}
+
+// TestLogSite checks the log points at the line that calls the assertion
+// SameNice and Sane check through must2, which adds one frame, and the log has to skip that frame too
+//
+// TestLogSite 检查日志指向调用断言的那一行
+// SameNice 和 Sane 经过 must2 检查，多隔一层，日志同样要跳过这一层
+func TestLogSite(t *testing.T) {
+	core, logs := observer.New(zapcore.DebugLevel)
+	saved := zaplog.LOGS
+	zaplog.LOGS = zaplog.NewSkipLogs(zap.New(core, zap.AddCaller()))
+	t.Cleanup(func() { zaplog.LOGS = saved })
+
+	cause := errors.New("sample")
+	_, path, line, ok := runtime.Caller(0)
+	require.Panics(t, func() { must.Done(cause) })
+	require.Panics(t, func() { must.True(false) })
+	require.Panics(t, func() { must.Full[int](nil) })
+	require.Panics(t, func() { must.SameNice(1, 2) })
+	require.Panics(t, func() { must.Sane(1, 0) })
+	require.True(t, ok)
+
+	entries := logs.TakeAll()
+	require.Len(t, entries, 5)
+	for idx, entry := range entries {
+		require.Equal(t, path, entry.Caller.File)
+		require.Equal(t, line+1+idx, entry.Caller.Line)
+	}
+}
+
+// TestIse_LogFields checks the log of Ise shows both errors
+// TestIse_LogFields 检查 Ise 的日志带上两个错误
+func TestIse_LogFields(t *testing.T) {
+	core, logs := observer.New(zapcore.DebugLevel)
+	saved := zaplog.LOGS
+	zaplog.LOGS = zaplog.NewSkipLogs(zap.New(core))
+	t.Cleanup(func() { zaplog.LOGS = saved })
+
+	require.PanicsWithError(t, "EXPECTED ERROR CHAIN TO MATCH TARGET", func() {
+		must.Ise(io.ErrUnexpectedEOF, io.EOF)
+	})
+
+	entries := logs.TakeAll()
+	require.Len(t, entries, 1)
+	require.Equal(t, map[string]any{"given": "unexpected EOF", "target": "EOF"}, entries[0].ContextMap())
 }

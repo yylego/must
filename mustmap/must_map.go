@@ -12,7 +12,7 @@ package mustmap
 import (
 	"maps"
 
-	"github.com/yylego/zaplog"
+	"github.com/yylego/must/internal/mustpanic"
 	"go.uber.org/zap"
 )
 
@@ -20,7 +20,7 @@ import (
 // Equals 比较两个 map 是否相等，如果不相等，则触发 panic。
 func Equals[K, V comparable](a, b map[K]V) {
 	if !maps.Equal(a, b) {
-		zaplog.ZAPS.Skip1.LOG.Panic("NOT SAME(SHOULD BE SAME)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
+		mustpanic.WithMessage(1, "NOT SAME(SHOULD BE SAME)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
 	}
 }
 
@@ -28,7 +28,7 @@ func Equals[K, V comparable](a, b map[K]V) {
 // Diff 比较两个 map 是否不相等，如果相等，则触发 panic。
 func Diff[K, V comparable](a, b map[K]V) {
 	if maps.Equal(a, b) {
-		zaplog.ZAPS.Skip1.LOG.Panic("ARE SAME(SHOULD BE DIFFERENT)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
+		mustpanic.WithMessage(1, "ARE SAME(SHOULD BE DIFFERENT)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
 	}
 }
 
@@ -36,7 +36,7 @@ func Diff[K, V comparable](a, b map[K]V) {
 // Different 比较两个 map 是否不相等，如果相等，则触发 panic。
 func Different[K, V comparable](a, b map[K]V) {
 	if maps.Equal(a, b) {
-		zaplog.ZAPS.Skip1.LOG.Panic("ARE SAME(SHOULD BE DIFFERENT)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
+		mustpanic.WithMessage(1, "ARE SAME(SHOULD BE DIFFERENT)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
 	}
 }
 
@@ -44,7 +44,7 @@ func Different[K, V comparable](a, b map[K]V) {
 // Have 检查一个 map 是否非空，如果为空，则触发 panic。
 func Have[K comparable, V any](a map[K]V) map[K]V {
 	if len(a) == 0 {
-		zaplog.ZAPS.Skip1.LOG.Panic("MAP IS EMPTY(SHOULD HAVE ITEMS)")
+		mustpanic.WithMessage(1, "MAP IS EMPTY(SHOULD HAVE ITEMS)")
 	}
 	return a
 }
@@ -53,7 +53,7 @@ func Have[K comparable, V any](a map[K]V) map[K]V {
 // Nice 检查一个 map 是否非空并返回它，如果为空，则触发 panic。
 func Nice[K comparable, V any](a map[K]V) map[K]V {
 	if len(a) == 0 {
-		zaplog.ZAPS.Skip1.LOG.Panic("MAP IS EMPTY(SHOULD HAVE ITEMS)")
+		mustpanic.WithMessage(1, "MAP IS EMPTY(SHOULD HAVE ITEMS)")
 	}
 	return a
 }
@@ -62,7 +62,7 @@ func Nice[K comparable, V any](a map[K]V) map[K]V {
 // Zero 确保 map 为空，若有条目则触发 panic。
 func Zero[K comparable, V any](a map[K]V) {
 	if len(a) != 0 {
-		zaplog.ZAPS.Skip1.LOG.Panic("MAP NOT EMPTY(SHOULD BE EMPTY)")
+		mustpanic.WithMessage(1, "MAP NOT EMPTY(SHOULD BE EMPTY)")
 	}
 }
 
@@ -70,7 +70,7 @@ func Zero[K comparable, V any](a map[K]V) {
 // None 确保 map 内容为空，若有元素则 panic。
 func None[K comparable, V any](a map[K]V) {
 	if len(a) != 0 {
-		zaplog.ZAPS.Skip1.LOG.Panic("MAP NOT EMPTY(SHOULD BE EMPTY)")
+		mustpanic.WithMessage(1, "MAP NOT EMPTY(SHOULD BE EMPTY)")
 	}
 }
 
@@ -78,7 +78,7 @@ func None[K comparable, V any](a map[K]V) {
 // Length 检查一个 map 的长度是否等于 n，如果不等，则触发 panic。
 func Length[K comparable, V any](a map[K]V, n int) {
 	if len(a) != n {
-		zaplog.ZAPS.Skip1.LOG.Panic("LENGTH MISMATCH(NOT MATCH)", zap.Int("len", len(a)), zap.Int("n", n))
+		mustpanic.WithMessage(1, "LENGTH MISMATCH(NOT MATCH)", zap.Int("len", len(a)), zap.Int("n", n))
 	}
 }
 
@@ -86,16 +86,16 @@ func Length[K comparable, V any](a map[K]V, n int) {
 // Len 是 Length 的简写版本，检查一个 map 的长度是否等于 n，如果不等，则触发 panic。
 func Len[K comparable, V any](a map[K]V, n int) {
 	if len(a) != n {
-		zaplog.ZAPS.Skip1.LOG.Panic("LENGTH MISMATCH(NOT MATCH)", zap.Int("len", len(a)), zap.Int("n", n))
+		mustpanic.WithMessage(1, "LENGTH MISMATCH(NOT MATCH)", zap.Int("len", len(a)), zap.Int("n", n))
 	}
 }
 
-// Get func get value of element from the map. If the element does not exist, it panics.
+// Get returns the value stored at k in the map. Panics if the map does not have k.
 // Get 根据给定的键从 map 中检索值，如果键不存在，则触发 panic。
 func Get[K comparable, V any](a map[K]V, k K) V {
 	value, exists := a[k]
 	if !exists {
-		zaplog.ZAPS.Skip1.LOG.Panic("KEY NOT IN MAP(SHOULD BE IN)", zap.Any("k", k))
+		mustpanic.WithMessage(1, "KEY NOT IN MAP(SHOULD BE IN)", zap.Any("k", k))
 	}
 	return value
 }

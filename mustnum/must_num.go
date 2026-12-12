@@ -10,7 +10,7 @@
 package mustnum
 
 import (
-	"github.com/yylego/zaplog"
+	"github.com/yylego/must/internal/mustpanic"
 	"go.uber.org/zap"
 )
 
@@ -25,7 +25,7 @@ type Num interface {
 // Less 验证 a 小于 b。如果 a >= b 则触发 panic。
 func Less[V Num](a, b V) {
 	if !(a < b) { //nolint:staticcheck // QF1001: negation rejects NaN; a >= b does not.
-		zaplog.ZAPS.Skip1.LOG.Panic("EXPECTED A < B", zap.Any("a", a), zap.Any("b", b))
+		mustpanic.WithMessage(1, "EXPECTED A < B", zap.Any("a", a), zap.Any("b", b))
 	}
 }
 
@@ -33,7 +33,7 @@ func Less[V Num](a, b V) {
 // Lt 验证 a 小于 b。Less 函数的别名。如果 a >= b 则触发 panic。
 func Lt[V Num](a, b V) {
 	if !(a < b) { //nolint:staticcheck // QF1001: negation rejects NaN; a >= b does not.
-		zaplog.ZAPS.Skip1.LOG.Panic("EXPECTED A < B", zap.Any("a", a), zap.Any("b", b))
+		mustpanic.WithMessage(1, "EXPECTED A < B", zap.Any("a", a), zap.Any("b", b))
 	}
 }
 
@@ -41,7 +41,7 @@ func Lt[V Num](a, b V) {
 // Lte 验证 a 小于或等于 b。如果 a > b 则触发 panic。
 func Lte[V Num](a, b V) {
 	if !(a <= b) { //nolint:staticcheck // QF1001: negation rejects NaN; a > b does not.
-		zaplog.ZAPS.Skip1.LOG.Panic("EXPECTED A <= B", zap.Any("a", a), zap.Any("b", b))
+		mustpanic.WithMessage(1, "EXPECTED A <= B", zap.Any("a", a), zap.Any("b", b))
 	}
 }
 
@@ -49,7 +49,7 @@ func Lte[V Num](a, b V) {
 // Gt 验证 a 大于 b。如果 a <= b 则触发 panic。
 func Gt[V Num](a, b V) {
 	if !(a > b) { //nolint:staticcheck // QF1001: negation rejects NaN; a <= b does not.
-		zaplog.ZAPS.Skip1.LOG.Panic("EXPECTED A > B", zap.Any("a", a), zap.Any("b", b))
+		mustpanic.WithMessage(1, "EXPECTED A > B", zap.Any("a", a), zap.Any("b", b))
 	}
 }
 
@@ -57,7 +57,7 @@ func Gt[V Num](a, b V) {
 // Gte 验证 a 大于或等于 b。如果 a < b 则触发 panic。
 func Gte[V Num](a, b V) {
 	if !(a >= b) { //nolint:staticcheck // QF1001: negation rejects NaN; a < b does not.
-		zaplog.ZAPS.Skip1.LOG.Panic("EXPECTED A >= B", zap.Any("a", a), zap.Any("b", b))
+		mustpanic.WithMessage(1, "EXPECTED A >= B", zap.Any("a", a), zap.Any("b", b))
 	}
 }
 
@@ -65,7 +65,7 @@ func Gte[V Num](a, b V) {
 // Nice 验证数值非零。如果非零则返回该值，如果为零则触发 panic。
 func Nice[V Num](a V) V {
 	if a == 0 {
-		zaplog.ZAPS.Skip1.LOG.Panic("VALUE IS ZERO(SHOULD BE NON-ZERO)", zap.Any("a", a))
+		mustpanic.WithMessage(1, "VALUE IS ZERO(SHOULD BE NON-ZERO)", zap.Any("a", a))
 	}
 	return a
 }
@@ -74,7 +74,7 @@ func Nice[V Num](a V) V {
 // Zero 验证数值恰好为零。如果非零则触发 panic。
 func Zero[V Num](a V) {
 	if a != 0 {
-		zaplog.ZAPS.Skip1.LOG.Panic("VALUE IS NOT ZERO(SHOULD BE ZERO)", zap.Any("a", a))
+		mustpanic.WithMessage(1, "VALUE IS NOT ZERO(SHOULD BE ZERO)", zap.Any("a", a))
 	}
 }
 
@@ -82,7 +82,7 @@ func Zero[V Num](a V) {
 // Positive 验证值严格大于零。如果值 <= 0 则触发 panic。
 func Positive[V Num](v V) {
 	if !(v > 0) { //nolint:staticcheck // QF1001: negation rejects NaN; v <= 0 does not.
-		zaplog.ZAPS.Skip1.LOG.Panic("EXPECTED V > 0", zap.Any("v", v))
+		mustpanic.WithMessage(1, "EXPECTED V > 0", zap.Any("v", v))
 	}
 }
 
@@ -90,7 +90,7 @@ func Positive[V Num](v V) {
 // NonNegative 断言数值非负，接受零与正数，拒绝 NaN。
 func NonNegative[V Num](v V) {
 	if !(v >= 0) { //nolint:staticcheck // QF1001: negation rejects NaN; v < 0 does not.
-		zaplog.ZAPS.Skip1.LOG.Panic("EXPECTED V >= 0", zap.Any("v", v))
+		mustpanic.WithMessage(1, "EXPECTED V >= 0", zap.Any("v", v))
 	}
 }
 
@@ -98,7 +98,7 @@ func NonNegative[V Num](v V) {
 // ZeroPositive 断言数值为零或正数，与 NonNegative 等价，拒绝 NaN。
 func ZeroPositive[V Num](v V) {
 	if !(v >= 0) { //nolint:staticcheck // QF1001: negation rejects NaN; v < 0 does not.
-		zaplog.ZAPS.Skip1.LOG.Panic("EXPECTED V >= 0", zap.Any("v", v))
+		mustpanic.WithMessage(1, "EXPECTED V >= 0", zap.Any("v", v))
 	}
 }
 
@@ -106,7 +106,7 @@ func ZeroPositive[V Num](v V) {
 // Negative 验证值严格小于零。如果值 >= 0 则触发 panic。
 func Negative[V Num](v V) {
 	if !(v < 0) { //nolint:staticcheck // QF1001: negation rejects NaN; v >= 0 does not.
-		zaplog.ZAPS.Skip1.LOG.Panic("EXPECTED V < 0", zap.Any("v", v))
+		mustpanic.WithMessage(1, "EXPECTED V < 0", zap.Any("v", v))
 	}
 }
 
@@ -114,7 +114,7 @@ func Negative[V Num](v V) {
 // NonPositive 断言数值非正，接受零与负数，拒绝 NaN。
 func NonPositive[V Num](v V) {
 	if !(v <= 0) { //nolint:staticcheck // QF1001: negation rejects NaN; v > 0 does not.
-		zaplog.ZAPS.Skip1.LOG.Panic("EXPECTED V <= 0", zap.Any("v", v))
+		mustpanic.WithMessage(1, "EXPECTED V <= 0", zap.Any("v", v))
 	}
 }
 
@@ -122,6 +122,6 @@ func NonPositive[V Num](v V) {
 // ZeroNegative 断言数值为零或负数，与 NonPositive 等价，拒绝 NaN。
 func ZeroNegative[V Num](v V) {
 	if !(v <= 0) { //nolint:staticcheck // QF1001: negation rejects NaN; v > 0 does not.
-		zaplog.ZAPS.Skip1.LOG.Panic("EXPECTED V <= 0", zap.Any("v", v))
+		mustpanic.WithMessage(1, "EXPECTED V <= 0", zap.Any("v", v))
 	}
 }

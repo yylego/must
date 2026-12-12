@@ -40,14 +40,20 @@ func main() {
 	must.Full(account)
 	fmt.Printf("✓ Account valid: %s\n", account.Name)
 
-	fmt.Println("\n=== All checks passed! ===")
+	fmt.Println("\n=== Checks passed! ===")
 }
 
-type Account struct{ Name string }
+type Account struct {
+	Name string
+}
 
 func checkCondition() bool    { return true }
 func performOperation() error { return nil }
 func getStatus() string       { return "success" }
 func getCount() int           { return 42 }
 func getItems() []string      { return []string{"apple", "banana", "orange"} }
-func getAccount() *Account    { return &Account{Name: "test"} }
+func getAccount() *Account {
+	return &Account{
+		Name: "test",
+	}
+}

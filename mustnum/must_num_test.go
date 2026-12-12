@@ -8,6 +8,7 @@
 package mustnum_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -196,4 +197,85 @@ func TestNegative(t *testing.T) {
 	require.Panics(t, func() {
 		mustnum.Negative(0.1)
 	})
+}
+
+// TestNonNegative checks zero and positive values pass, and negative values panic
+// TestNonNegative 检查零与正数通过，负数触发 panic
+func TestNonNegative(t *testing.T) {
+	mustnum.NonNegative(0)
+	mustnum.NonNegative(uint64(1))
+	mustnum.NonNegative(0.5)
+
+	require.Panics(t, func() { mustnum.NonNegative(-1) })
+}
+
+// TestZeroPositive checks zero and positive values pass, and negative values panic
+// TestZeroPositive 检查零与正数通过，负数触发 panic
+func TestZeroPositive(t *testing.T) {
+	mustnum.ZeroPositive(0)
+	mustnum.ZeroPositive(uint64(1))
+	mustnum.ZeroPositive(0.5)
+
+	require.Panics(t, func() { mustnum.ZeroPositive(-1) })
+}
+
+// TestNonPositive checks zero and negative values pass, and positive values panic
+// TestNonPositive 检查零与负数通过，正数触发 panic
+func TestNonPositive(t *testing.T) {
+	mustnum.NonPositive(0)
+	mustnum.NonPositive(uint64(0))
+	mustnum.NonPositive(-1)
+	mustnum.NonPositive(-0.5)
+
+	require.Panics(t, func() { mustnum.NonPositive(1) })
+	require.Panics(t, func() { mustnum.NonPositive(uint64(1)) })
+	require.Panics(t, func() { mustnum.NonPositive(0.5) })
+}
+
+// TestZeroNegative checks zero and negative values pass, and positive values panic
+// TestZeroNegative 检查零与负数通过，正数触发 panic
+func TestZeroNegative(t *testing.T) {
+	mustnum.ZeroNegative(0)
+	mustnum.ZeroNegative(-1)
+	mustnum.ZeroNegative(-0.5)
+
+	require.Panics(t, func() { mustnum.ZeroNegative(1) })
+	require.Panics(t, func() { mustnum.ZeroNegative(0.5) })
+}
+
+// TestNaN checks comparisons and sign checks reject NaN on both sides
+// TestNaN 检查大小比较与正负断言都拒绝 NaN，不论 NaN 在哪一侧
+func TestNaN(t *testing.T) {
+	require.Panics(t, func() { mustnum.Less(math.NaN(), 1) })
+	require.Panics(t, func() { mustnum.Less(1, math.NaN()) })
+	require.Panics(t, func() { mustnum.Lt(math.NaN(), 1) })
+	require.Panics(t, func() { mustnum.Lt(1, math.NaN()) })
+	require.Panics(t, func() { mustnum.Lte(math.NaN(), 1) })
+	require.Panics(t, func() { mustnum.Lte(1, math.NaN()) })
+	require.Panics(t, func() { mustnum.Gt(math.NaN(), 1) })
+	require.Panics(t, func() { mustnum.Gt(1, math.NaN()) })
+	require.Panics(t, func() { mustnum.Gte(math.NaN(), 1) })
+	require.Panics(t, func() { mustnum.Gte(1, math.NaN()) })
+
+	require.Panics(t, func() { mustnum.Positive(math.NaN()) })
+	require.Panics(t, func() { mustnum.Negative(math.NaN()) })
+	require.Panics(t, func() { mustnum.NonPositive(math.NaN()) })
+	require.Panics(t, func() { mustnum.NonNegative(math.NaN()) })
+	require.Panics(t, func() { mustnum.ZeroPositive(math.NaN()) })
+	require.Panics(t, func() { mustnum.ZeroNegative(math.NaN()) })
+}
+
+// TestNamedNumbers checks named numeric types work without conversion
+// TestNamedNumbers 检查自定义数值类型不用转换就能使用
+func TestNamedNumbers(t *testing.T) {
+	type Amount int64
+	type Rate float32
+
+	mustnum.Positive(Amount(1))
+	mustnum.Less(Amount(-1), Amount(0))
+	mustnum.ZeroPositive(Rate(0))
+	mustnum.ZeroNegative(Rate(-1))
+
+	require.Panics(t, func() { mustnum.ZeroPositive(Amount(-1)) })
+	require.Panics(t, func() { mustnum.ZeroNegative(Amount(1)) })
 }

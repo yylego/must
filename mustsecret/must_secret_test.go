@@ -12,6 +12,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"github.com/yylego/must/mustsecret"
+	"github.com/yylego/zaplog"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
+	"go.uber.org/zap/zaptest/observer"
 )
 
 // TestNice tests non-zero secret value assertion
@@ -44,12 +48,12 @@ func TestZero(t *testing.T) {
 	})
 }
 
-// TestSame_NewData tests secret value sameness assertion
+// TestSame tests secret value sameness assertion
 // Validates Same passes when values match and panics on mismatch without logging data
 //
-// TestSame_NewData 测试秘密值相同断言
+// TestSame 测试秘密值相同断言
 // 验证 Same 在值匹配时通过，在值不同时 panic，不记录数据
-func TestSame_NewData(t *testing.T) {
+func TestSame(t *testing.T) {
 	mustsecret.Same(true, true)
 	mustsecret.Same(uint8(255), uint8(255))
 	mustsecret.Same("hello", "hello")
@@ -81,4 +85,27 @@ func TestSane(t *testing.T) {
 	require.Panics(t, func() {
 		mustsecret.Sane(0, 0)
 	})
+}
+
+// TestNoSecretInOutput checks the panic message and the log both leave the given values out
+// TestNoSecretInOutput 检查传入的值既不出现在 panic 的 error 里，也不出现在日志里
+func TestNoSecretInOutput(t *testing.T) {
+	core, logs := observer.New(zapcore.DebugLevel)
+	saved := zaplog.LOGS
+	zaplog.LOGS = zaplog.NewSkipLogs(zap.New(core))
+	t.Cleanup(func() { zaplog.LOGS = saved })
+
+	require.PanicsWithError(t, "VALUE IS NOT ZERO(SHOULD BE ZERO)", func() { mustsecret.Zero("token-1") })
+	require.PanicsWithError(t, "VALUES NOT SAME(SHOULD BE SAME)", func() { mustsecret.Same("token-1", "token-2") })
+	require.PanicsWithError(t, "VALUES NOT SAME(SHOULD BE SAME)", func() { mustsecret.Sane("token-1", "token-2") })
+
+	entries := logs.TakeAll()
+	require.Len(t, entries, 3)
+
+	require.Equal(t, "VALUE IS NOT ZERO(SHOULD BE ZERO)", entries[0].Message)
+	require.Equal(t, map[string]any{}, entries[0].ContextMap())
+	require.Equal(t, "VALUES NOT SAME(SHOULD BE SAME)", entries[1].Message)
+	require.Equal(t, map[string]any{}, entries[1].ContextMap())
+	require.Equal(t, "VALUES NOT SAME(SHOULD BE SAME)", entries[2].Message)
+	require.Equal(t, map[string]any{}, entries[2].ContextMap())
 }

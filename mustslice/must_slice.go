@@ -12,7 +12,7 @@ package mustslice
 import (
 	"slices"
 
-	"github.com/yylego/zaplog"
+	"github.com/yylego/must/internal/mustpanic"
 	"go.uber.org/zap"
 )
 
@@ -20,7 +20,7 @@ import (
 // Equals 检查两个切片是否相等，不相等则触发 panic。
 func Equals[V comparable](a, b []V) {
 	if !slices.Equal(a, b) {
-		zaplog.ZAPS.Skip1.LOG.Panic("NOT SAME(SHOULD BE SAME)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
+		mustpanic.WithMessage(1, "NOT SAME(SHOULD BE SAME)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
 	}
 }
 
@@ -28,7 +28,7 @@ func Equals[V comparable](a, b []V) {
 // Diff 检查两个切片是否不同，如果相等则触发 panic。
 func Diff[V comparable](a, b []V) {
 	if slices.Equal(a, b) {
-		zaplog.ZAPS.Skip1.LOG.Panic("ARE SAME(SHOULD BE DIFFERENT)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
+		mustpanic.WithMessage(1, "ARE SAME(SHOULD BE DIFFERENT)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
 	}
 }
 
@@ -36,7 +36,7 @@ func Diff[V comparable](a, b []V) {
 // Different 检查两个切片是否不同，如果相等则触发 panic。
 func Different[V comparable](a, b []V) {
 	if slices.Equal(a, b) {
-		zaplog.ZAPS.Skip1.LOG.Panic("ARE SAME(SHOULD BE DIFFERENT)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
+		mustpanic.WithMessage(1, "ARE SAME(SHOULD BE DIFFERENT)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
 	}
 }
 
@@ -44,7 +44,7 @@ func Different[V comparable](a, b []V) {
 // In 检查某个元素是否存在于切片中，不存在则触发 panic。
 func In[T comparable](v T, a []T) {
 	if !slices.Contains(a, v) {
-		zaplog.ZAPS.Skip1.LOG.Panic("VALUE NOT IN SLICE(SHOULD BE IN)", zap.Any("v", v), zap.Int("len", len(a)))
+		mustpanic.WithMessage(1, "VALUE NOT IN SLICE(SHOULD BE IN)", zap.Any("v", v), zap.Int("len", len(a)))
 	}
 }
 
@@ -52,7 +52,7 @@ func In[T comparable](v T, a []T) {
 // Contains 检查切片是否包含某个特定元素，不包含则触发 panic。
 func Contains[T comparable](a []T, v T) {
 	if !slices.Contains(a, v) {
-		zaplog.ZAPS.Skip1.LOG.Panic("VALUE NOT IN SLICE(SHOULD BE IN)", zap.Int("len", len(a)), zap.Any("v", v))
+		mustpanic.WithMessage(1, "VALUE NOT IN SLICE(SHOULD BE IN)", zap.Int("len", len(a)), zap.Any("v", v))
 	}
 }
 
@@ -60,7 +60,7 @@ func Contains[T comparable](a []T, v T) {
 // Have 确保切片不为空，为空则触发 panic。
 func Have[T any](a []T) []T {
 	if len(a) == 0 {
-		zaplog.ZAPS.Skip1.LOG.Panic("SLICE IS EMPTY(SHOULD HAVE ITEMS)")
+		mustpanic.WithMessage(1, "SLICE IS EMPTY(SHOULD HAVE ITEMS)")
 	}
 	return a
 }
@@ -69,7 +69,7 @@ func Have[T any](a []T) []T {
 // Nice 确保切片不为空，若切片有元素则返回它。
 func Nice[T any](a []T) []T {
 	if len(a) == 0 {
-		zaplog.ZAPS.Skip1.LOG.Panic("SLICE IS EMPTY(SHOULD HAVE ITEMS)")
+		mustpanic.WithMessage(1, "SLICE IS EMPTY(SHOULD HAVE ITEMS)")
 	}
 	return a
 }
@@ -78,7 +78,7 @@ func Nice[T any](a []T) []T {
 // Zero 确保切片为空，若有元素则触发 panic。
 func Zero[T any](a []T) {
 	if len(a) != 0 {
-		zaplog.ZAPS.Skip1.LOG.Panic("SLICE NOT EMPTY(SHOULD BE EMPTY)")
+		mustpanic.WithMessage(1, "SLICE NOT EMPTY(SHOULD BE EMPTY)")
 	}
 }
 
@@ -86,7 +86,7 @@ func Zero[T any](a []T) {
 // None 确保切片内容为空，若有元素则 panic。
 func None[T any](a []T) {
 	if len(a) != 0 {
-		zaplog.ZAPS.Skip1.LOG.Panic("SLICE NOT EMPTY(SHOULD BE EMPTY)")
+		mustpanic.WithMessage(1, "SLICE NOT EMPTY(SHOULD BE EMPTY)")
 	}
 }
 
@@ -94,7 +94,7 @@ func None[T any](a []T) {
 // Length 检查切片的长度是否等于期望值，不等则触发 panic。
 func Length[T any](a []T, n int) {
 	if len(a) != n {
-		zaplog.ZAPS.Skip1.LOG.Panic("LENGTH MISMATCH(NOT MATCH)", zap.Int("len", len(a)), zap.Int("n", n))
+		mustpanic.WithMessage(1, "LENGTH MISMATCH(NOT MATCH)", zap.Int("len", len(a)), zap.Int("n", n))
 	}
 }
 
@@ -102,6 +102,6 @@ func Length[T any](a []T, n int) {
 // Len 检查切片的长度是否等于期望值，不等则触发 panic。
 func Len[T any](a []T, n int) {
 	if len(a) != n {
-		zaplog.ZAPS.Skip1.LOG.Panic("LENGTH MISMATCH(NOT MATCH)", zap.Int("len", len(a)), zap.Int("n", n))
+		mustpanic.WithMessage(1, "LENGTH MISMATCH(NOT MATCH)", zap.Int("len", len(a)), zap.Int("n", n))
 	}
 }

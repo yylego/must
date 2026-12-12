@@ -18,6 +18,10 @@ func main() {
 	// Numeric validations
 	score := getScore()
 	mustnum.Positive(score)
+	mustnum.NonNegative(0)  // Accept zero; reject negative values and NaN
+	mustnum.NonPositive(0)  // Accept zero and negative values; reject NaN
+	mustnum.ZeroPositive(0) // Same check as NonNegative
+	mustnum.ZeroNegative(0) // Same check as NonPositive
 	mustnum.Gt(score, 60)
 	fmt.Printf("✓ Score: %d\n", score)
 
@@ -45,7 +49,7 @@ func main() {
 	mustmap.Have(data.Metrics)
 	fmt.Printf("✓ Analytics: %d metrics\n", len(data.Metrics))
 
-	fmt.Println("\n=== All checks passed! ===")
+	fmt.Println("\n=== Checks passed! ===")
 }
 
 type Analytics struct {
@@ -57,5 +61,7 @@ func getTags() []string         { return []string{"go", "test"} }
 func getConfig() map[string]int { return map[string]int{"timeout": 30} }
 func getFilename() string       { return "report.pdf" }
 func getAnalytics() *Analytics {
-	return &Analytics{Metrics: map[string]float64{"score": 87.5}}
+	return &Analytics{
+		Metrics: map[string]float64{"score": 87.5},
+	}
 }

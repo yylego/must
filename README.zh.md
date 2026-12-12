@@ -6,6 +6,7 @@
 [![Supported Go Versions](https://img.shields.io/badge/Go-1.22%2B-lightgrey.svg)](https://go.dev/)
 [![GitHub Release](https://img.shields.io/github/release/yylego/must.svg)](https://github.com/yylego/must/releases)
 [![Go Report Card](https://goreportcard.com/badge/github.com/yylego/must)](https://goreportcard.com/report/github.com/yylego/must)
+
 <!-- TEMPLATE (ZH) CLOSE: BADGES -->
 
 # must
@@ -35,6 +36,7 @@
 ## 使用边界
 
 - 断言失败会记录上下文并触发 panic，适用于条件不满足时必须中断当前操作的场景；可预期的失败应通过返回错误处理。
+- 每次 panic 都带 error，`recover()` 拿到的是 error：`Done`、`Must` 用收到的那个错误本身 panic，`errors.Is` 照样能认出它；其它检查用日志消息生成的 error panic。
 - 日志可能包含输入值。敏感值使用 `mustsecret` 提供的断言，避免把值写入日志。
 - `Null` 和 `Full` 接收指针（`*T`）；字符串长度按字节计算，不是 Unicode 字符数。
 - 数值大小和正负断言拒绝 NaN。`Num` 支持其列出的整数、浮点类型及以这些类型为底层类型的自定义类型。
@@ -96,21 +98,29 @@ func main() {
 	fmt.Println("\n=== 所有检查通过！ ===")
 }
 
-type Account struct{ Name string }
+type Account struct {
+	Name string
+}
 
 func checkCondition() bool    { return true }
 func performOperation() error { return nil }
 func getStatus() string       { return "success" }
 func getCount() int           { return 42 }
 func getItems() []string      { return []string{"apple", "banana", "orange"} }
-func getAccount() *Account    { return &Account{Name: "test"} }
+func getAccount() *Account {
+	return &Account{
+		Name: "test",
+	}
+}
 ```
 
 ⬆️ **源码：** [源码](internal/demos/demo1x/main.go)
 
 ---
 
-### 示例 2: 结果提取函数
+### 示例 2: 检查函数结果
+
+想在一行里取值并检查错误，比如 `rese.V1(readConfig())`，使用 [rese](https://github.com/yylego/rese)。
 
 ```go
 package main
@@ -122,22 +132,23 @@ import (
 )
 
 func main() {
-	fmt.Println("=== Demo 2: 结果提取函数 ===")
+	fmt.Println("=== Demo 2: 检查函数结果 ===")
 
-	// V1 - 单值验证
-	config := must.V1(readConfig())
+	// Done - 错误必须为 nil
+	config, err := readConfig()
+	must.Done(err)
 	fmt.Printf("✓ 配置: %s\n", config)
 
-	// V2 - 双值验证
-	width, height := must.V2(getDimensions())
-	fmt.Printf("✓ 尺寸: %dx%d\n", width, height)
-
-	// P1 - 非空数据验证
-	admin := must.P1(findAdmin())
+	// Full - 返回的指针必须非 nil
+	admin, err := findAdmin()
+	must.Done(err)
+	must.Full(admin)
 	fmt.Printf("✓ 管理员: %s\n", admin.Name)
 
-	// C1 - 非零验证
-	num := must.C1(getNum())
+	// Nice - 返回值必须非零
+	num, err := getNum()
+	must.Done(err)
+	must.Nice(num)
 	fmt.Printf("✓ 数值: %d\n", num)
 
 	// 组合验证
@@ -150,17 +161,28 @@ func main() {
 	fmt.Println("\n=== 所有检查通过！ ===")
 }
 
-type Admin struct{ Name string }
+type Admin struct {
+	Name string
+}
+
 type Data struct {
 	Score  int
 	Status string
 }
 
-func readConfig() (string, error)      { return "v1.0", nil }
-func getDimensions() (int, int, error) { return 1920, 1080, nil }
-func findAdmin() (*Admin, error)       { return &Admin{"Alice"}, nil }
-func getNum() (int, error)             { return 123, nil }
-func getData() *Data                   { return &Data{95, "active"} }
+func readConfig() (string, error) { return "v1.0", nil }
+func getNum() (int, error)        { return 123, nil }
+func findAdmin() (*Admin, error) {
+	return &Admin{
+		Name: "Alice",
+	}, nil
+}
+func getData() *Data {
+	return &Data{
+		Score:  95,
+		Status: "active",
+	}
+}
 ```
 
 ⬆️ **源码：** [源码](internal/demos/demo2x/main.go)
@@ -188,8 +210,8 @@ func main() {
 	// 数值验证
 	score := getScore()
 	mustnum.Positive(score)
-	mustnum.NonNegative(0) // 接受零，拒绝负数及 NaN
-	mustnum.NonPositive(0) // 接受零与负数，拒绝 NaN
+	mustnum.NonNegative(0)  // 接受零，拒绝负数及 NaN
+	mustnum.NonPositive(0)  // 接受零与负数，拒绝 NaN
 	mustnum.ZeroPositive(0) // 与 NonNegative 等价
 	mustnum.ZeroNegative(0) // 与 NonPositive 等价
 	mustnum.Gt(score, 60)
@@ -231,7 +253,9 @@ func getTags() []string         { return []string{"go", "test"} }
 func getConfig() map[string]int { return map[string]int{"timeout": 30} }
 func getFilename() string       { return "report.pdf" }
 func getAnalytics() *Analytics {
-	return &Analytics{Metrics: map[string]float64{"score": 87.5}}
+	return &Analytics{
+		Metrics: map[string]float64{"score": 87.5},
+	}
 }
 ```
 
@@ -266,7 +290,7 @@ func getAnalytics() *Analytics {
 | **`TRUE(v bool)`**           | 如果 `v` 为 `false`，触发 panic。                             | `must.TRUE(isValid)`          | `True` 的别名。                 |
 | **`FALSE(v bool)`**          | 如果 `v` 为 `true`，触发 panic。                              | `must.FALSE(failed)`          | 确保 `v` 为 `false`。           |
 | **`False(v bool)`**          | 如果 `v` 为 `true`，触发 panic。                              | `must.False(failed)`          | 与 `FALSE` 相同。               |
-| **`Cause(err error)`**       | 如果 `err` 为 `nil`，触发 panic，返回该错误。                 | `must.Cause(err)`             | 确保错误存在。                  |
+| **`Cause(err error)`**       | 如果 `err` 为 `nil`，触发 panic；否则返回该错误。             | `must.Cause(err)`             | 确保错误存在。                  |
 | **`Wrong(err error)`**       | 如果 `err` 为 `nil`，触发 panic。                             | `must.Wrong(err)`             | 确保错误存在。                  |
 | **`Have(a []T)`**            | 如果 `a` 为空，触发 panic。                                   | `must.Have(slice)`            | 确保 `a` 不为空。               |
 | **`Length(a []T, n int)`**   | 如果 `a` 的长度不是 `n`，触发 panic。                         | `must.Length(slice, 3)`       | 确保 `a` 的长度是 `n`。         |
@@ -333,6 +357,14 @@ account := findAccount(id)
 must.Full(account) // 如果 account 为 nil 则 panic
 ```
 
+**敏感值验证：**
+
+```go
+token := os.Getenv("ACCESS_TOKEN")
+mustsecret.Nice(token)            // 如果 token 为空则 panic
+mustsecret.Same(token, wantToken) // 如果不相等则 panic，日志和 error 里都不带这两个值
+```
+
 ---
 
 ## 相关项目
@@ -341,7 +373,7 @@ must.Full(account) // 如果 account 为 nil 则 panic
 
 ### 高级包
 
-- **[must](https://github.com/yylego/must)** - Must 风格断言，提供丰富的类型支持和详细的错误上下文（本项目）
+- **[must](https://github.com/yylego/must)** - Must 风格断言，提供丰富的类型支持和详细的错误上下文（当前项目）
 - **[rese](https://github.com/yylego/rese)** - 带 panic 的结果提取，专注于安全的值解包
 
 ### 基础包
@@ -412,12 +444,3 @@ MIT 许可证 - 详见 [LICENSE](LICENSE)。
 **祝你用这个包编程愉快！** 🎉🎉🎉
 
 <!-- TEMPLATE (ZH) CLOSE: STANDARD PROJECT FOOTER -->
-
----
-
-<!-- TEMPLATE (ZH) BEGIN: GITHUB STARS -->
-
-## GitHub 标星点赞
-
-[![Stargazers](https://starchart.cc/yylego/must.svg?variant=adaptive)](https://starchart.cc/yylego/must)
-<!-- TEMPLATE (ZH) CLOSE: GITHUB STARS -->

@@ -1,7 +1,12 @@
+// Package mustboolean provides boolean assertion utilities with panic-on-failure semantics
+// Checks one boolean, and checks that at most one of the given booleans is true
+//
+// mustboolean 提供布尔值断言工具，带 panic-on-failure 语义
+// 检查单个布尔值，或检查给定的布尔值里最多只有一个为 true
 package mustboolean
 
 import (
-	"github.com/yylego/zaplog"
+	"github.com/yylego/must/internal/mustpanic"
 	"go.uber.org/zap"
 )
 
@@ -9,7 +14,7 @@ import (
 // True 期望值为 true。如果值为 false，则触发 panic。
 func True(v bool) {
 	if !v {
-		zaplog.ZAPS.Skip1.LOG.Panic("VALUE IS FALSE(SHOULD BE TRUE)", zap.Bool("v", v))
+		mustpanic.WithMessage(1, "VALUE IS FALSE(SHOULD BE TRUE)", zap.Bool("v", v))
 	}
 }
 
@@ -20,7 +25,7 @@ func Conflict(bs ...bool) {
 	for idx, b := range bs {
 		if b {
 			if firstIndex >= 0 {
-				zaplog.ZAPS.Skip1.LOG.Panic("CONFLICT: MULTIPLE TRUE VALUES", zap.Int("first", firstIndex), zap.Int("second", idx))
+				mustpanic.WithMessage(1, "CONFLICT: MULTIPLE TRUE VALUES", zap.Int("first", firstIndex), zap.Int("second", idx))
 			}
 			firstIndex = idx
 		}

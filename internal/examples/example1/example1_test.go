@@ -1,7 +1,6 @@
 package example1
 
 import (
-	"fmt"
 	"testing"
 
 	"github.com/yylego/must"
@@ -72,40 +71,4 @@ func getOutcome() string {
 	// Simulate status check
 	// 模拟状态检查
 	return "success"
-}
-
-// Negative examples (commented out to avoid panic in tests)
-// 反面示例（注释掉以避免测试中的 panic）
-
-/*
-func TestOperationWithIssue(t *testing.T) {
-	// This would panic because operation has issue
-	// 这会触发 panic 因为操作有问题
-	issue := fmt.Errorf("something went wrong")
-	must.Done(issue) // PANIC!
-}
-
-func TestZeroOutcomeFails(t *testing.T) {
-	// This would panic because outcome is zero
-	// 这会触发 panic 因为结果为零
-	outcome := 0
-	must.Nice(outcome) // PANIC!
-}
-*/
-
-func TestOperationWithIssueHandled(t *testing.T) {
-	// Demo: Show safe handling pattern
-	// 演示：展示安全处理模式
-	issue := performTask()
-	if issue != nil {
-		t.Logf("Task has issue as expected: %v", issue)
-	} else {
-		must.Done(issue) // Safe when we know it's nil
-	}
-}
-
-func performTask() (issue error) {
-	// Simulate task that might have issues
-	// 模拟可能有问题的任务
-	return fmt.Errorf("simulated issue")
 }

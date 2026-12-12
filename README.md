@@ -6,6 +6,7 @@
 [![Supported Go Versions](https://img.shields.io/badge/Go-1.22%2B-lightgrey.svg)](https://go.dev/)
 [![GitHub Release](https://img.shields.io/github/release/yylego/must.svg)](https://github.com/yylego/must/releases)
 [![Go Report Card](https://goreportcard.com/badge/github.com/yylego/must)](https://goreportcard.com/report/github.com/yylego/must)
+
 <!-- TEMPLATE (EN) CLOSE: BADGES -->
 
 # must
@@ -35,6 +36,7 @@ Simple assertion utilities with panic-on-failure semantics designed to reduce bo
 ## Usage Notes
 
 - Failed assertions log context and panic. Use them when a violated condition should stop the current operation; handle expected failures with returned errors.
+- Each panic comes with an error, so `recover()` gets an error back: `Done` and `Must` panic with the error passed in, so `errors.Is` finds it; the rest of the checks panic with an error made from the log message.
 - Logs can include input values. Use `mustsecret` assertions to omit sensitive values from logs.
 - `Null` and `Full` accept typed pointers (`*T`). String lengths use bytes, not Unicode code points.
 - Numeric comparisons and sign checks reject NaN. `Num` accepts named types based on its listed numeric types.
@@ -96,21 +98,29 @@ func main() {
 	fmt.Println("\n=== Checks passed! ===")
 }
 
-type Account struct{ Name string }
+type Account struct {
+	Name string
+}
 
 func checkCondition() bool    { return true }
 func performOperation() error { return nil }
 func getStatus() string       { return "success" }
 func getCount() int           { return 42 }
 func getItems() []string      { return []string{"apple", "banana", "orange"} }
-func getAccount() *Account    { return &Account{Name: "test"} }
+func getAccount() *Account {
+	return &Account{
+		Name: "test",
+	}
+}
 ```
 
 ⬆️ **Source:** [Source](internal/demos/demo1x/main.go)
 
 ---
 
-### Example 2: Result Functions
+### Example 2: Checking Results
+
+To take the value and check the error in one line, such as `rese.V1(readConfig())`, use [rese](https://github.com/yylego/rese).
 
 ```go
 package main
@@ -122,22 +132,23 @@ import (
 )
 
 func main() {
-	fmt.Println("=== Demo 2: Result Functions ===")
+	fmt.Println("=== Demo 2: Checking Results ===")
 
-	// V1 - single value validation
-	config := must.V1(readConfig())
+	// Done - the error must be nil
+	config, err := readConfig()
+	must.Done(err)
 	fmt.Printf("✓ Config: %s\n", config)
 
-	// V2 - two-value validation
-	width, height := must.V2(getDimensions())
-	fmt.Printf("✓ Dimensions: %dx%d\n", width, height)
-
-	// P1 - non-nil data validation
-	admin := must.P1(findAdmin())
+	// Full - the result must not be nil
+	admin, err := findAdmin()
+	must.Done(err)
+	must.Full(admin)
 	fmt.Printf("✓ Admin: %s\n", admin.Name)
 
-	// C1 - non-zero validation
-	num := must.C1(getNum())
+	// Nice - the result must not be zero
+	num, err := getNum()
+	must.Done(err)
+	must.Nice(num)
 	fmt.Printf("✓ Num: %d\n", num)
 
 	// Combined validations
@@ -150,17 +161,28 @@ func main() {
 	fmt.Println("\n=== Checks passed! ===")
 }
 
-type Admin struct{ Name string }
+type Admin struct {
+	Name string
+}
+
 type Data struct {
 	Score  int
 	Status string
 }
 
-func readConfig() (string, error)      { return "v1.0", nil }
-func getDimensions() (int, int, error) { return 1920, 1080, nil }
-func findAdmin() (*Admin, error)       { return &Admin{"Alice"}, nil }
-func getNum() (int, error)             { return 123, nil }
-func getData() *Data                   { return &Data{95, "active"} }
+func readConfig() (string, error) { return "v1.0", nil }
+func getNum() (int, error)        { return 123, nil }
+func findAdmin() (*Admin, error) {
+	return &Admin{
+		Name: "Alice",
+	}, nil
+}
+func getData() *Data {
+	return &Data{
+		Score:  95,
+		Status: "active",
+	}
+}
 ```
 
 ⬆️ **Source:** [Source](internal/demos/demo2x/main.go)
@@ -188,8 +210,8 @@ func main() {
 	// Numeric validations
 	score := getScore()
 	mustnum.Positive(score)
-	mustnum.NonNegative(0) // Accept zero; reject negative values and NaN
-	mustnum.NonPositive(0) // Accept zero and negative values; reject NaN
+	mustnum.NonNegative(0)  // Accept zero; reject negative values and NaN
+	mustnum.NonPositive(0)  // Accept zero and negative values; reject NaN
 	mustnum.ZeroPositive(0) // Same check as NonNegative
 	mustnum.ZeroNegative(0) // Same check as NonPositive
 	mustnum.Gt(score, 60)
@@ -231,7 +253,9 @@ func getTags() []string         { return []string{"go", "test"} }
 func getConfig() map[string]int { return map[string]int{"timeout": 30} }
 func getFilename() string       { return "report.pdf" }
 func getAnalytics() *Analytics {
-	return &Analytics{Metrics: map[string]float64{"score": 87.5}}
+	return &Analytics{
+		Metrics: map[string]float64{"score": 87.5},
+	}
 }
 ```
 
@@ -266,7 +290,7 @@ Here are the core assertions in `must`, summarized in a table:
 | **`TRUE(v bool)`**           | Panics if `v` is false.                                         | `must.TRUE(isValid)`          | Alias of `True`.                    |
 | **`FALSE(v bool)`**          | Panics if `v` is true.                                          | `must.FALSE(failed)`          | Ensures `v` is `false`.             |
 | **`False(v bool)`**          | Panics if `v` is true.                                          | `must.False(failed)`          | Same as `FALSE`.                    |
-| **`Cause(err error)`**       | Panics if `err` is nil, returns the error.                      | `must.Cause(err)`             | Ensures error is present.           |
+| **`Cause(err error)`**       | Panics if `err` is nil; returns `err` otherwise.                | `must.Cause(err)`             | Ensures error is present.           |
 | **`Wrong(err error)`**       | Panics if `err` is nil.                                         | `must.Wrong(err)`             | Ensures error is present.           |
 | **`Have(a []T)`**            | Panics if `a` has no elements.                                  | `must.Have(slice)`            | Ensures `a` is not vacant.          |
 | **`Length(a []T, n int)`**   | Panics if `a` length is not `n`.                                | `must.Length(slice, 3)`       | Ensures `a` length is `n`.          |
@@ -331,6 +355,14 @@ muststrings.Contains(filename, "data")
 ```go
 account := findAccount(id)
 must.Full(account) // Panics if account is nil
+```
+
+**Sensitive value validation:**
+
+```go
+token := os.Getenv("ACCESS_TOKEN")
+mustsecret.Nice(token)            // Panics if token is blank
+mustsecret.Same(token, wantToken) // Panics if the two tokens mismatch; the log and the error leave both values out
 ```
 
 ---
@@ -412,12 +444,3 @@ Welcome to contribute to this project via submitting merge requests and reportin
 **Have Fun Coding with this package!** 🎉🎉🎉
 
 <!-- TEMPLATE (EN) CLOSE: STANDARD PROJECT FOOTER -->
-
----
-
-<!-- TEMPLATE (EN) BEGIN: GITHUB STARS -->
-
-## GitHub Stars
-
-[![Stargazers](https://starchart.cc/yylego/must.svg?variant=adaptive)](https://starchart.cc/yylego/must)
-<!-- TEMPLATE (EN) CLOSE: GITHUB STARS -->

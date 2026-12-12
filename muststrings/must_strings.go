@@ -12,7 +12,7 @@ package muststrings
 import (
 	"strings"
 
-	"github.com/yylego/zaplog"
+	"github.com/yylego/must/internal/mustpanic"
 	"go.uber.org/zap"
 )
 
@@ -20,7 +20,7 @@ import (
 // Length 期望字符串的长度为 n。如果长度不是 n，则触发 panic。
 func Length(a string, n int) {
 	if len(a) != n {
-		zaplog.ZAPS.Skip1.LOG.Panic("LENGTH MISMATCH(NOT MATCH)", zap.Int("len", len(a)), zap.Int("n", n))
+		mustpanic.WithMessage(1, "LENGTH MISMATCH(NOT MATCH)", zap.Int("len", len(a)), zap.Int("n", n))
 	}
 }
 
@@ -28,7 +28,7 @@ func Length(a string, n int) {
 // Len 是 Length 的缩写，功能相同。如果长度不是 n，则触发 panic。
 func Len(a string, n int) {
 	if len(a) != n {
-		zaplog.ZAPS.Skip1.LOG.Panic("LENGTH MISMATCH(NOT MATCH)", zap.Int("len", len(a)), zap.Int("n", n))
+		mustpanic.WithMessage(1, "LENGTH MISMATCH(NOT MATCH)", zap.Int("len", len(a)), zap.Int("n", n))
 	}
 }
 
@@ -36,7 +36,7 @@ func Len(a string, n int) {
 // HasPrefix 检查字符串是否有指定的前缀，没有则触发 panic。
 func HasPrefix(a string, prefix string) {
 	if !strings.HasPrefix(a, prefix) {
-		zaplog.ZAPS.Skip1.LOG.Panic("STRING MISSING PREFIX(SHOULD HAVE PREFIX)", zap.String("string", a), zap.String("prefix", prefix))
+		mustpanic.WithMessage(1, "STRING MISSING PREFIX(SHOULD HAVE PREFIX)", zap.String("string", a), zap.String("prefix", prefix))
 	}
 }
 
@@ -44,7 +44,7 @@ func HasPrefix(a string, prefix string) {
 // HasSuffix 检查字符串是否有指定的后缀，没有则触发 panic。
 func HasSuffix(a string, suffix string) {
 	if !strings.HasSuffix(a, suffix) {
-		zaplog.ZAPS.Skip1.LOG.Panic("STRING MISSING SUFFIX(SHOULD HAVE SUFFIX)", zap.String("string", a), zap.String("suffix", suffix))
+		mustpanic.WithMessage(1, "STRING MISSING SUFFIX(SHOULD HAVE SUFFIX)", zap.String("string", a), zap.String("suffix", suffix))
 	}
 }
 
@@ -52,7 +52,7 @@ func HasSuffix(a string, suffix string) {
 // NotHasPrefix 检查字符串是否没有指定的前缀，有则触发 panic。
 func NotHasPrefix(a string, prefix string) {
 	if strings.HasPrefix(a, prefix) {
-		zaplog.ZAPS.Skip1.LOG.Panic("STRING HAS PREFIX(SHOULD NOT HAVE PREFIX)", zap.String("string", a), zap.String("prefix", prefix))
+		mustpanic.WithMessage(1, "STRING HAS PREFIX(SHOULD NOT HAVE PREFIX)", zap.String("string", a), zap.String("prefix", prefix))
 	}
 }
 
@@ -60,7 +60,7 @@ func NotHasPrefix(a string, prefix string) {
 // NotHasSuffix 检查字符串是否没有指定的后缀，有则触发 panic。
 func NotHasSuffix(a string, suffix string) {
 	if strings.HasSuffix(a, suffix) {
-		zaplog.ZAPS.Skip1.LOG.Panic("STRING HAS SUFFIX(SHOULD NOT HAVE SUFFIX)", zap.String("string", a), zap.String("suffix", suffix))
+		mustpanic.WithMessage(1, "STRING HAS SUFFIX(SHOULD NOT HAVE SUFFIX)", zap.String("string", a), zap.String("suffix", suffix))
 	}
 }
 
@@ -68,7 +68,7 @@ func NotHasSuffix(a string, suffix string) {
 // Contains 检查字符串是否包含指定的子串，没有则触发 panic。
 func Contains(a string, sub string) {
 	if !strings.Contains(a, sub) {
-		zaplog.ZAPS.Skip1.LOG.Panic("STRING MISSING SUBSTRING(SHOULD HAVE SUBSTRING)", zap.String("string", a), zap.String("substring", sub))
+		mustpanic.WithMessage(1, "STRING MISSING SUBSTRING(SHOULD HAVE SUBSTRING)", zap.String("string", a), zap.String("substring", sub))
 	}
 }
 
@@ -76,6 +76,6 @@ func Contains(a string, sub string) {
 // NotContains 检查字符串是否不包含指定的子串，有则触发 panic。
 func NotContains(a string, sub string) {
 	if strings.Contains(a, sub) {
-		zaplog.ZAPS.Skip1.LOG.Panic("STRING HAS SUBSTRING(SHOULD NOT HAVE SUBSTRING)", zap.String("string", a), zap.String("substring", sub))
+		mustpanic.WithMessage(1, "STRING HAS SUBSTRING(SHOULD NOT HAVE SUBSTRING)", zap.String("string", a), zap.String("substring", sub))
 	}
 }

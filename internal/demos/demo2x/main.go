@@ -6,25 +6,26 @@ import (
 	"github.com/yylego/must"
 )
 
-// Demo2x demonstrates result functions
-// Demo2x 演示结果提取函数
+// Demo2x demonstrates checking function results
+// Demo2x 演示检查函数结果
 func main() {
-	fmt.Println("=== Demo 2: Result Functions ===")
+	fmt.Println("=== Demo 2: Checking Results ===")
 
-	// V1 - single value validation
-	config := must.V1(readConfig())
+	// Done - the error must be nil
+	config, err := readConfig()
+	must.Done(err)
 	fmt.Printf("✓ Config: %s\n", config)
 
-	// V2 - two-value validation
-	width, height := must.V2(getDimensions())
-	fmt.Printf("✓ Dimensions: %dx%d\n", width, height)
-
-	// P1 - non-nil data validation
-	admin := must.P1(findAdmin())
+	// Full - the result must not be nil
+	admin, err := findAdmin()
+	must.Done(err)
+	must.Full(admin)
 	fmt.Printf("✓ Admin: %s\n", admin.Name)
 
-	// C1 - non-zero validation
-	num := must.C1(getNum())
+	// Nice - the result must not be zero
+	num, err := getNum()
+	must.Done(err)
+	must.Nice(num)
 	fmt.Printf("✓ Num: %d\n", num)
 
 	// Combined validations
@@ -34,17 +35,28 @@ func main() {
 	must.Same(data.Status, "active")
 	fmt.Printf("✓ Data: score=%d, status=%s\n", data.Score, data.Status)
 
-	fmt.Println("\n=== All checks passed! ===")
+	fmt.Println("\n=== Checks passed! ===")
 }
 
-type Admin struct{ Name string }
+type Admin struct {
+	Name string
+}
+
 type Data struct {
 	Score  int
 	Status string
 }
 
-func readConfig() (string, error)      { return "v1.0", nil }
-func getDimensions() (int, int, error) { return 1920, 1080, nil }
-func findAdmin() (*Admin, error)       { return &Admin{"Alice"}, nil }
-func getNum() (int, error)             { return 123, nil }
-func getData() *Data                   { return &Data{95, "active"} }
+func readConfig() (string, error) { return "v1.0", nil }
+func getNum() (int, error)        { return 123, nil }
+func findAdmin() (*Admin, error) {
+	return &Admin{
+		Name: "Alice",
+	}, nil
+}
+func getData() *Data {
+	return &Data{
+		Score:  95,
+		Status: "active",
+	}
+}
