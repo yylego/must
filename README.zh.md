@@ -29,7 +29,7 @@
 - ⚡ **Go 泛型**：通过类型参数支持多种输入类型。
 - 🔄 **栈帧调整**：通过 skip 配置定位调用代码。
 - 🌍 **结构化日志**：使用 Zap 记录 panic 上下文。
-- 📋 **领域专用包**：提供数值、字符串、切片和映射断言。
+- 📋 **领域专用包**：提供数值、字符串、切片、map、布尔值和敏感值的断言。
 
 ---
 
@@ -39,7 +39,7 @@
 - 每次 panic 都带 error，`recover()` 拿到的是 error：`Done`、`Must` 用收到的那个错误本身 panic，`errors.Is` 照样能认出它；其它检查用日志消息生成的 error panic。
 - 日志可能包含输入值。敏感值使用 `mustsecret` 提供的断言，避免把值写入日志。
 - `Null` 和 `Full` 接收指针（`*T`）；字符串长度按字节计算，不是 Unicode 字符数。
-- 数值大小和正负断言拒绝 NaN。`Num` 支持其列出的整数、浮点类型及以这些类型为底层类型的自定义类型。
+- `mustnum` 的断言一律拒绝 NaN。`Num` 支持其列出的整数、浮点类型及以这些类型为底层类型的自定义类型。
 - `mustmap.Get` 不限制值的类型，只检查键是否存在；键存在且值为 nil 时正常返回。
 
 ## 安装
@@ -267,43 +267,48 @@ func getAnalytics() *Analytics {
 
 以下是 `must` 中的核心断言函数，概述如下：
 
-| **函数**                     | **描述**                                                      | **示例**                      | **备注**                        |
-| ---------------------------- | ------------------------------------------------------------- | ----------------------------- | ------------------------------- |
-| **`True(v bool)`**           | 如果 `v` 为 `false`，触发 panic。                             | `must.True(isValid)`          | 验证 `v` 是否为 `true`。        |
-| **`Done(err error)`**        | 如果 `err` 不为 `nil`，触发 panic。                           | `must.Done(err)`              | 确保没有错误发生。              |
-| **`Must(err error)`**        | 如果 `err` 不为 `nil`，触发 panic。                           | `must.Must(err)`              | 类似于 `Done`。                 |
-| **`Nice(a V)`**              | 如果 `a` 为零，触发 panic。                                   | `must.Nice(value)`            | 确保 `a` 非零。                 |
-| **`Zero(a V)`**              | 如果 `a` 不是零，触发 panic。                                 | `must.Zero(value)`            | 确保 `a` 为零。                 |
-| **`None(a V)`**              | 如果 `a` 非零，触发 panic。                                   | `must.None(value)`            | 确保 `a` 为零。                 |
-| **`Null[T any](v *T)`**      | 如果指针 `v` 不为 `nil`，触发 panic。                         | `must.Null(data)`             | 检查指针为空。                  |
-| **`Full[T any](v *T) *T`**   | 如果指针 `v` 为 `nil`，触发 panic；否则返回该指针。           | `must.Full(value)`            | 检查指针非空。                  |
-| **`Equals(a, b V)`**         | 如果 `a` 和 `b` 不相等，触发 panic。                          | `must.Equals(a, b)`           | 检查 `a` 是否等于 `b`。         |
-| **`Same(a, b V)`**           | 如果 `a` 和 `b` 不相等，触发 panic。                          | `must.Same(a, b)`             | `Equals` 的别名。               |
-| **`SameNice(a, b V)`**       | 如果 `a` 和 `b` 不相等或为零，触发 panic。                    | `must.SameNice(a, b)`         | 确保相等且非零。                |
-| **`Sane(a, b V)`**           | 如果 `a` 和 `b` 不相等或为零，触发 panic。                    | `must.Sane(a, b)`             | `SameNice` 的别名。             |
-| **`Diff(a, b V)`**           | 如果 `a` 和 `b` 相等，触发 panic。                            | `must.Diff(a, b)`             | 确保值不同。                    |
-| **`Different(a, b V)`**      | 如果 `a` 和 `b` 相等，触发 panic。                            | `must.Different(a, b)`        | `Diff` 的别名。                 |
-| **`Is(a, b V)`**             | 如果 `a` 和 `b` 不相等，触发 panic。                          | `must.Is(a, b)`               | `Equals` 的别名。               |
-| **`Ise(err, target error)`** | 如果 `err` 不与 `target` 匹配，触发 panic，使用 `errors.Is`。 | `must.Ise(err, targetErr)`    | 类似于 `errors.Is` 的错误匹配。 |
-| **`Ok(a V)`**                | 如果 `a` 为零，触发 panic。                                   | `must.Ok(value)`              | 确保 `a` 非零。                 |
-| **`OK(a V)`**                | `Ok` 的别名，检查值是否非零。                                 | `must.OK(value)`              | 与 `Ok` 相同。                  |
-| **`TRUE(v bool)`**           | 如果 `v` 为 `false`，触发 panic。                             | `must.TRUE(isValid)`          | `True` 的别名。                 |
-| **`FALSE(v bool)`**          | 如果 `v` 为 `true`，触发 panic。                              | `must.FALSE(failed)`          | 确保 `v` 为 `false`。           |
-| **`False(v bool)`**          | 如果 `v` 为 `true`，触发 panic。                              | `must.False(failed)`          | 与 `FALSE` 相同。               |
-| **`Cause(err error)`**       | 如果 `err` 为 `nil`，触发 panic；否则返回该错误。             | `must.Cause(err)`             | 确保错误存在。                  |
-| **`Wrong(err error)`**       | 如果 `err` 为 `nil`，触发 panic。                             | `must.Wrong(err)`             | 确保错误存在。                  |
-| **`Have(a []T)`**            | 如果 `a` 为空，触发 panic。                                   | `must.Have(slice)`            | 确保 `a` 不为空。               |
-| **`Length(a []T, n int)`**   | 如果 `a` 的长度不是 `n`，触发 panic。                         | `must.Length(slice, 3)`       | 确保 `a` 的长度是 `n`。         |
-| **`Len(a []T, n int)`**      | `Length` 的别名，确保 `a` 的长度是 `n`。                      | `must.Len(slice, 3)`          | 验证 `a` 的长度。               |
-| **`In(v T, a []T)`**         | 如果 `v` 不在 `a` 中，触发 panic。                            | `must.In(value, slice)`       | 确保 `v` 在 `a` 中。            |
-| **`Contains(a []T, v T)`**   | 如果 `a` 不包含 `v`，触发 panic。                             | `must.Contains(slice, value)` | 确保 `a` 包含 `v`。             |
+| **函数**                      | **描述**                                                      | **示例**                         | **备注**                        |
+| ----------------------------- | ------------------------------------------------------------- | -------------------------------- | ------------------------------- |
+| **`True(v bool)`**            | 如果 `v` 为 `false`，触发 panic。                             | `must.True(isValid)`             | 验证 `v` 是否为 `true`。        |
+| **`Done(err error)`**         | 如果 `err` 不为 `nil`，触发 panic。                           | `must.Done(err)`                 | 确保没有错误发生。              |
+| **`Must(err error)`**         | 如果 `err` 不为 `nil`，触发 panic。                           | `must.Must(err)`                 | 与 `Done` 相同。                |
+| **`Nice(a V) V`**             | 如果 `a` 为零，触发 panic；否则返回 `a`。                     | `must.Nice(value)`               | 确保 `a` 非零。                 |
+| **`Zero(a V)`**               | 如果 `a` 不是零，触发 panic。                                 | `must.Zero(value)`               | 确保 `a` 为零。                 |
+| **`None(a V)`**               | 如果 `a` 非零，触发 panic。                                   | `must.None(value)`               | 确保 `a` 为零。                 |
+| **`Null[T any](v *T)`**       | 如果指针 `v` 不为 `nil`，触发 panic。                         | `must.Null(data)`                | 检查指针为空。                  |
+| **`Full[T any](v *T) *T`**    | 如果指针 `v` 为 `nil`，触发 panic；否则返回该指针。           | `must.Full(value)`               | 检查指针非空。                  |
+| **`Equals(a, b V)`**          | 如果 `a` 和 `b` 不相等，触发 panic。                          | `must.Equals(a, b)`              | 检查 `a` 是否等于 `b`。         |
+| **`Same(a, b V)`**            | 如果 `a` 和 `b` 不相等，触发 panic。                          | `must.Same(a, b)`                | `Equals` 的别名。               |
+| **`SameNice(a, b V) V`**      | 如果 `a` 和 `b` 不相等或为零，触发 panic。                    | `must.SameNice(a, b)`            | 返回相等的那个值。              |
+| **`Sane(a, b V) V`**          | 如果 `a` 和 `b` 不相等或为零，触发 panic。                    | `must.Sane(a, b)`                | `SameNice` 的别名。             |
+| **`Diff(a, b V)`**            | 如果 `a` 和 `b` 相等，触发 panic。                            | `must.Diff(a, b)`                | 确保值不同。                    |
+| **`Different(a, b V)`**       | 如果 `a` 和 `b` 相等，触发 panic。                            | `must.Different(a, b)`           | `Diff` 的别名。                 |
+| **`Is(a, b V)`**              | 如果 `a` 和 `b` 不相等，触发 panic。                          | `must.Is(a, b)`                  | `Equals` 的别名。               |
+| **`Ise(err, target error)`**  | 如果 `err` 不与 `target` 匹配，触发 panic，使用 `errors.Is`。 | `must.Ise(err, targetErr)`       | 类似于 `errors.Is` 的错误匹配。 |
+| **`Ok(a V)`**                 | 如果 `a` 为零，触发 panic。                                   | `must.Ok(value)`                 | 确保 `a` 非零。                 |
+| **`OK(a V)`**                 | `Ok` 的别名，检查值是否非零。                                 | `must.OK(value)`                 | 与 `Ok` 相同。                  |
+| **`TRUE(v bool)`**            | 如果 `v` 为 `false`，触发 panic。                             | `must.TRUE(isValid)`             | `True` 的别名。                 |
+| **`FALSE(v bool)`**           | 如果 `v` 为 `true`，触发 panic。                              | `must.FALSE(failed)`             | 确保 `v` 为 `false`。           |
+| **`False(v bool)`**           | 如果 `v` 为 `true`，触发 panic。                              | `must.False(failed)`             | 与 `FALSE` 相同。               |
+| **`Cause(err error) error`**  | 如果 `err` 为 `nil`，触发 panic；否则返回该错误。             | `must.Cause(err)`                | 确保错误存在。                  |
+| **`Wrong(err error)`**        | 如果 `err` 为 `nil`，触发 panic。                             | `must.Wrong(err)`                | 确保错误存在。                  |
+| **`Have(a S) S`**             | 如果切片 `a` 为空，触发 panic；否则返回 `a`。                 | `must.Have(slice)`               | 保留自定义切片类型。            |
+| **`Length(a []T, n int)`**    | 如果 `a` 的长度不是 `n`，触发 panic。                         | `must.Length(slice, 3)`          | 确保 `a` 的长度是 `n`。         |
+| **`Len(a []T, n int)`**       | `Length` 的别名，确保 `a` 的长度是 `n`。                      | `must.Len(slice, 3)`             | 验证 `a` 的长度。               |
+| **`In(v T, a []T)`**          | 如果 `v` 不在 `a` 中，触发 panic。                            | `must.In(value, slice)`          | 确保 `v` 在 `a` 中。            |
+| **`Contains(a []T, v T)`**    | 如果 `a` 不包含 `v`，触发 panic。                             | `must.Contains(slice, value)`    | 确保 `a` 包含 `v`。             |
+| **`NotContains(a []T, v T)`** | 如果 `a` 包含 `v`，触发 panic。                               | `must.NotContains(slice, value)` | 确保 `a` 不包含 `v`。           |
 
-### 布尔包 (`mustboolean`)
+### 专用包
 
-| **函数**                   | **描述**                              | **示例**                        | **备注**                      |
-| -------------------------- | ------------------------------------- | ------------------------------- | ----------------------------- |
-| **`True(v bool)`**         | 如果 `v` 为 `false`，触发 panic。     | `mustboolean.True(isEnabled)`   | 验证 `v` 是否为 `true`。      |
-| **`Conflict(bs ...bool)`** | 如果多个布尔值为 `true`，触发 panic。 | `mustboolean.Conflict(a, b, c)` | 确保最多一个布尔值为 `true`。 |
+| **包**            | **函数**                                                                                                                   | **备注**                                                   |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **`mustnum`**     | `Less` `Lt` `Lte` `Gt` `Gte` `Nice` `Zero` `Positive` `Negative` `NonNegative` `NonPositive` `ZeroPositive` `ZeroNegative` | 比较数值大小，检查正负。                                   |
+| **`muststrings`** | `Length` `Len` `HasPrefix` `HasSuffix` `NotHasPrefix` `NotHasSuffix` `Contains` `NotContains`                              | 检查字符串的长度、前缀、后缀和子串。                       |
+| **`mustslice`**   | `Equals` `Diff` `Different` `In` `Contains` `NotContains` `Have` `Nice` `Zero` `None` `Length` `Len`                       | `Have`、`Nice` 返回该切片，`Equals` 的日志写出不同的元素。 |
+| **`mustmap`**     | `Equals` `Diff` `Different` `Contains` `NotContains` `Have` `Nice` `Zero` `None` `Length` `Len` `Get`                      | `Have`、`Nice` 返回该 map，`Get` 返回键对应的值。          |
+| **`mustboolean`** | `True` `False` `Conflict`                                                                                                  | `Conflict` 确保给定的布尔值里最多一个为 `true`。           |
+| **`mustsecret`**  | `Nice` `Zero` `Same` `Sane`                                                                                                | 传入的值不写进日志和 panic。                               |
 
 ---
 
@@ -418,11 +423,11 @@ MIT 许可证 - 详见 [LICENSE](LICENSE)。
 2. **克隆**：克隆 Fork 的项目（`git clone https://github.com/yourname/repo-name.git`）
 3. **导航**：进入克隆的项目（`cd repo-name`）
 4. **分支**：创建功能分支（`git checkout -b feature/xxx`）
-5. **编码**：实现您的更改并编写全面的测试
+5. **编码**：实现您的更改，并给主要用法写测试
 6. **测试**：（Golang 项目）确保测试通过（`go test ./...`）并遵循 Go 代码风格约定
 7. **文档**：面向用户的更改需要更新文档
 8. **暂存**：暂存更改（`git add .`）
-9. **提交**：提交更改（`git commit -m "Add feature xxx"`）确保向后兼容的代码
+9. **提交**：提交更改（`git commit -m "Add feature xxx"`）
 10. **推送**：推送到分支（`git push origin feature/xxx`）
 11. **PR**：在 GitHub 上打开 Merge Request（在 GitHub 网页上）并提供详细描述
 

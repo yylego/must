@@ -18,6 +18,14 @@ func True(v bool) {
 	}
 }
 
+// False expects the value to be false. Panics if the value is true.
+// False 期望值为 false。如果值为 true，则触发 panic。
+func False(v bool) {
+	if v {
+		mustpanic.WithMessage(1, "VALUE IS TRUE(SHOULD BE FALSE)", zap.Bool("v", v))
+	}
+}
+
 // Conflict ensures at most one boolean is true. Panics if multiple are true.
 // Conflict 确保最多只有一个布尔值为 true。如果有多个为 true，则触发 panic。
 func Conflict(bs ...bool) {

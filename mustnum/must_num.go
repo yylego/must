@@ -15,8 +15,8 @@ import (
 )
 
 // Num defines the constraint spanning numeric types including integers and floats
-// Named types with these underlying types are accepted. Ordered comparisons reject NaN.
-// Num 支持下列整数、浮点类型及其自定义类型；大小和正负断言拒绝 NaN。
+// Named types with these underlying types are accepted. Each assertion in this package rejects NaN.
+// Num 支持下列整数、浮点类型及其自定义类型；包里的断言一律拒绝 NaN。
 type Num interface {
 	~int | ~int8 | ~int16 | ~int32 | ~int64 | ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~float32 | ~float64
 }
@@ -61,11 +61,11 @@ func Gte[V Num](a, b V) {
 	}
 }
 
-// Nice validates that numeric value is non-zero. Returns the value if non-zero, panics if zero.
-// Nice 验证数值非零。如果非零则返回该值，如果为零则触发 panic。
+// Nice validates that numeric value is non-zero, and returns it. Panics on zero and on NaN.
+// Nice 验证数值非零并返回该值。如果为零或 NaN 则触发 panic。
 func Nice[V Num](a V) V {
-	if a == 0 {
-		mustpanic.WithMessage(1, "VALUE IS ZERO(SHOULD BE NON-ZERO)", zap.Any("a", a))
+	if !(a < 0 || a > 0) { //nolint:staticcheck // QF1001: negation rejects NaN; a == 0 does not.
+		mustpanic.WithMessage(1, "EXPECTED A < 0 OR A > 0", zap.Any("a", a))
 	}
 	return a
 }

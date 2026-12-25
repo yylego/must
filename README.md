@@ -29,7 +29,7 @@ Simple assertion utilities with panic-on-failure semantics designed to reduce bo
 - ⚡ **Go Generics**: Typed assertions support a range of input types.
 - 🔄 **Stack Frame Adjustment**: Skip settings locate the calling code.
 - 🌍 **Structured Logging**: Zap records panic context.
-- 📋 **Domain-Specific Packages**: Packages include assertions on numbers, strings, slices, and maps.
+- 📋 **Domain-Specific Packages**: Packages include assertions on numbers, strings, slices, maps, booleans, and secrets.
 
 ---
 
@@ -39,7 +39,7 @@ Simple assertion utilities with panic-on-failure semantics designed to reduce bo
 - Each panic comes with an error, so `recover()` gets an error back: `Done` and `Must` panic with the error passed in, so `errors.Is` finds it; the rest of the checks panic with an error made from the log message.
 - Logs can include input values. Use `mustsecret` assertions to omit sensitive values from logs.
 - `Null` and `Full` accept typed pointers (`*T`). String lengths use bytes, not Unicode code points.
-- Numeric comparisons and sign checks reject NaN. `Num` accepts named types based on its listed numeric types.
+- Each `mustnum` assertion rejects NaN. `Num` accepts named types based on its listed numeric types.
 - `mustmap.Get` places no constraint on the value type. It checks that the requested map item exists; a present nil value is valid.
 
 ## Installation
@@ -267,43 +267,48 @@ func getAnalytics() *Analytics {
 
 Here are the core assertions in `must`, summarized in a table:
 
-| **Function**                 | **Description**                                                 | **Example**                   | **Notes**                           |
-| ---------------------------- | --------------------------------------------------------------- | ----------------------------- | ----------------------------------- |
-| **`True(v bool)`**           | Panics if `v` is false.                                         | `must.True(isValid)`          | Validates if `v` is `true`.         |
-| **`Done(err error)`**        | Panics if `err` is not nil.                                     | `must.Done(err)`              | Ensures no error occurred.          |
-| **`Must(err error)`**        | Panics if `err` is not nil.                                     | `must.Must(err)`              | Same as `Done`.                     |
-| **`Nice(a V)`**              | Panics if `a` is zero.                                          | `must.Nice(value)`            | Ensures `a` is non-zero.            |
-| **`Zero(a V)`**              | Panics if `a` is not zero.                                      | `must.Zero(value)`            | Ensures `a` is zero.                |
-| **`None(a V)`**              | Panics if `a` is non-zero.                                      | `must.None(value)`            | Ensures `a` is zero.                |
-| **`Null[T any](v *T)`**      | Panics if `v` is not `nil`.                                     | `must.Null(data)`             | Checks typed nil.                   |
-| **`Full[T any](v *T) *T`**   | Panics if `v` is `nil`; returns `v` otherwise.                  | `must.Full(value)`            | Checks non-nil data.                |
-| **`Equals(a, b V)`**         | Panics if `a` and `b` are not the same.                         | `must.Equals(a, b)`           | Checks if `a` equals `b`.           |
-| **`Same(a, b V)`**           | Panics if `a` and `b` are not the same.                         | `must.Same(a, b)`             | Alias of `Equals`.                  |
-| **`SameNice(a, b V)`**       | Requires matching non-zero values; panics if a condition fails. | `must.SameNice(a, b)`         | Returns the matching value.         |
-| **`Sane(a, b V)`**           | Requires matching non-zero values; panics if a condition fails. | `must.Sane(a, b)`             | Alias of `SameNice`.                |
-| **`Diff(a, b V)`**           | Panics if `a` and `b` are the same.                             | `must.Diff(a, b)`             | Ensures values mismatch.            |
-| **`Different(a, b V)`**      | Panics if `a` and `b` are the same.                             | `must.Different(a, b)`        | Alias of `Diff`.                    |
-| **`Is(a, b V)`**             | Panics if `a` and `b` are not the same.                         | `must.Is(a, b)`               | Alias of `Equals`.                  |
-| **`Ise(err, target error)`** | Panics if `err` does not match `target` using `errors.Is`.      | `must.Ise(err, targetErr)`    | Matching like `errors.Is` function. |
-| **`Ok(a V)`**                | Panics if `a` is zero.                                          | `must.Ok(value)`              | Ensures `a` is non-zero.            |
-| **`OK(a V)`**                | Alias of `Ok`, checks non-zero value.                           | `must.OK(value)`              | Same as `Ok`.                       |
-| **`TRUE(v bool)`**           | Panics if `v` is false.                                         | `must.TRUE(isValid)`          | Alias of `True`.                    |
-| **`FALSE(v bool)`**          | Panics if `v` is true.                                          | `must.FALSE(failed)`          | Ensures `v` is `false`.             |
-| **`False(v bool)`**          | Panics if `v` is true.                                          | `must.False(failed)`          | Same as `FALSE`.                    |
-| **`Cause(err error)`**       | Panics if `err` is nil; returns `err` otherwise.                | `must.Cause(err)`             | Ensures error is present.           |
-| **`Wrong(err error)`**       | Panics if `err` is nil.                                         | `must.Wrong(err)`             | Ensures error is present.           |
-| **`Have(a []T)`**            | Panics if `a` has no elements.                                  | `must.Have(slice)`            | Ensures `a` is not vacant.          |
-| **`Length(a []T, n int)`**   | Panics if `a` length is not `n`.                                | `must.Length(slice, 3)`       | Ensures `a` length is `n`.          |
-| **`Len(a []T, n int)`**      | Alias of `Length`, ensures `a` length is `n`.                   | `must.Len(slice, 3)`          | Validates `a` length.               |
-| **`In(v T, a []T)`**         | Panics if `v` is not in `a`.                                    | `must.In(value, slice)`       | Ensures `v` is in `a`.              |
-| **`Contains(a []T, v T)`**   | Panics if `a` does not contain `v`.                             | `must.Contains(slice, value)` | Ensures `a` contains `v`.           |
+| **Function**                  | **Description**                                                 | **Example**                      | **Notes**                           |
+| ----------------------------- | --------------------------------------------------------------- | -------------------------------- | ----------------------------------- |
+| **`True(v bool)`**            | Panics if `v` is false.                                         | `must.True(isValid)`             | Validates if `v` is `true`.         |
+| **`Done(err error)`**         | Panics if `err` is not nil.                                     | `must.Done(err)`                 | Ensures no error occurred.          |
+| **`Must(err error)`**         | Panics if `err` is not nil.                                     | `must.Must(err)`                 | Same as `Done`.                     |
+| **`Nice(a V) V`**             | Panics if `a` is zero; returns `a` otherwise.                   | `must.Nice(value)`               | Ensures `a` is non-zero.            |
+| **`Zero(a V)`**               | Panics if `a` is not zero.                                      | `must.Zero(value)`               | Ensures `a` is zero.                |
+| **`None(a V)`**               | Panics if `a` is non-zero.                                      | `must.None(value)`               | Ensures `a` is zero.                |
+| **`Null[T any](v *T)`**       | Panics if `v` is not `nil`.                                     | `must.Null(data)`                | Checks typed nil.                   |
+| **`Full[T any](v *T) *T`**    | Panics if `v` is `nil`; returns `v` otherwise.                  | `must.Full(value)`               | Checks non-nil data.                |
+| **`Equals(a, b V)`**          | Panics if `a` and `b` are not the same.                         | `must.Equals(a, b)`              | Checks if `a` equals `b`.           |
+| **`Same(a, b V)`**            | Panics if `a` and `b` are not the same.                         | `must.Same(a, b)`                | Alias of `Equals`.                  |
+| **`SameNice(a, b V) V`**      | Requires matching non-zero values; panics if a condition fails. | `must.SameNice(a, b)`            | Returns the matching value.         |
+| **`Sane(a, b V) V`**          | Requires matching non-zero values; panics if a condition fails. | `must.Sane(a, b)`                | Alias of `SameNice`.                |
+| **`Diff(a, b V)`**            | Panics if `a` and `b` are the same.                             | `must.Diff(a, b)`                | Ensures values mismatch.            |
+| **`Different(a, b V)`**       | Panics if `a` and `b` are the same.                             | `must.Different(a, b)`           | Alias of `Diff`.                    |
+| **`Is(a, b V)`**              | Panics if `a` and `b` are not the same.                         | `must.Is(a, b)`                  | Alias of `Equals`.                  |
+| **`Ise(err, target error)`**  | Panics if `err` does not match `target` using `errors.Is`.      | `must.Ise(err, targetErr)`       | Matching like `errors.Is` function. |
+| **`Ok(a V)`**                 | Panics if `a` is zero.                                          | `must.Ok(value)`                 | Ensures `a` is non-zero.            |
+| **`OK(a V)`**                 | Alias of `Ok`, checks non-zero value.                           | `must.OK(value)`                 | Same as `Ok`.                       |
+| **`TRUE(v bool)`**            | Panics if `v` is false.                                         | `must.TRUE(isValid)`             | Alias of `True`.                    |
+| **`FALSE(v bool)`**           | Panics if `v` is true.                                          | `must.FALSE(failed)`             | Ensures `v` is `false`.             |
+| **`False(v bool)`**           | Panics if `v` is true.                                          | `must.False(failed)`             | Same as `FALSE`.                    |
+| **`Cause(err error) error`**  | Panics if `err` is nil; returns `err` otherwise.                | `must.Cause(err)`                | Ensures error is present.           |
+| **`Wrong(err error)`**        | Panics if `err` is nil.                                         | `must.Wrong(err)`                | Ensures error is present.           |
+| **`Have(a S) S`**             | Panics if slice `a` has no elements; returns `a` otherwise.     | `must.Have(slice)`               | Keeps the named slice type.         |
+| **`Length(a []T, n int)`**    | Panics if `a` length is not `n`.                                | `must.Length(slice, 3)`          | Ensures `a` length is `n`.          |
+| **`Len(a []T, n int)`**       | Alias of `Length`, ensures `a` length is `n`.                   | `must.Len(slice, 3)`             | Validates `a` length.               |
+| **`In(v T, a []T)`**          | Panics if `v` is not in `a`.                                    | `must.In(value, slice)`          | Ensures `v` is in `a`.              |
+| **`Contains(a []T, v T)`**    | Panics if `a` does not contain `v`.                             | `must.Contains(slice, value)`    | Ensures `a` contains `v`.           |
+| **`NotContains(a []T, v T)`** | Panics if `a` contains `v`.                                     | `must.NotContains(slice, value)` | Ensures `v` is absent in `a`.       |
 
-### Boolean Package (`mustboolean`)
+### Specialized Packages
 
-| **Function**               | **Description**                             | **Example**                     | **Notes**                            |
-| -------------------------- | ------------------------------------------- | ------------------------------- | ------------------------------------ |
-| **`True(v bool)`**         | Panics if `v` is false.                     | `mustboolean.True(isEnabled)`   | Validates if `v` is `true`.          |
-| **`Conflict(bs ...bool)`** | Panics if multiple boolean values are true. | `mustboolean.Conflict(a, b, c)` | Ensures at most one boolean is true. |
+| **Package**       | **Functions**                                                                                                              | **Notes**                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| **`mustnum`**     | `Less` `Lt` `Lte` `Gt` `Gte` `Nice` `Zero` `Positive` `Negative` `NonNegative` `NonPositive` `ZeroPositive` `ZeroNegative` | Compares numbers and checks signs.                                         |
+| **`muststrings`** | `Length` `Len` `HasPrefix` `HasSuffix` `NotHasPrefix` `NotHasSuffix` `Contains` `NotContains`                              | Checks string length, prefix, suffix and substring.                        |
+| **`mustslice`**   | `Equals` `Diff` `Different` `In` `Contains` `NotContains` `Have` `Nice` `Zero` `None` `Length` `Len`                       | `Have` and `Nice` return the slice, and `Equals` logs the mismatched item. |
+| **`mustmap`**     | `Equals` `Diff` `Different` `Contains` `NotContains` `Have` `Nice` `Zero` `None` `Length` `Len` `Get`                      | `Have` and `Nice` return the map, and `Get` returns one stored value.      |
+| **`mustboolean`** | `True` `False` `Conflict`                                                                                                  | `Conflict` ensures at most one of the given booleans is true.              |
+| **`mustsecret`**  | `Nice` `Zero` `Same` `Sane`                                                                                                | Keeps the given values out of the log and the panic.                       |
 
 ---
 
@@ -418,11 +423,11 @@ New code contributions, follow this process:
 2. **Clone**: Clone the forked project (`git clone https://github.com/yourname/repo-name.git`).
 3. **Navigate**: Navigate to the cloned project (`cd repo-name`)
 4. **Branch**: Create a feature branch (`git checkout -b feature/xxx`).
-5. **Code**: Implement the changes with comprehensive tests
+5. **Code**: Implement the changes, with tests on the main use cases
 6. **Testing**: (Golang project) Ensure tests pass (`go test ./...`) and follow Go code style conventions
 7. **Documentation**: Update documentation to support client-facing changes
 8. **Stage**: Stage changes (`git add .`)
-9. **Commit**: Commit changes (`git commit -m "Add feature xxx"`) ensuring backward compatible code
+9. **Commit**: Commit changes (`git commit -m "Add feature xxx"`)
 10. **Push**: Push to the branch (`git push origin feature/xxx`).
 11. **PR**: Open a merge request on GitHub (on the GitHub webpage) with detailed description.
 

@@ -243,9 +243,12 @@ func TestZeroNegative(t *testing.T) {
 	require.Panics(t, func() { mustnum.ZeroNegative(0.5) })
 }
 
-// TestNaN checks comparisons and sign checks reject NaN on both sides
-// TestNaN 检查大小比较与正负断言都拒绝 NaN，不论 NaN 在哪一侧
+// TestNaN checks each assertion rejects NaN, on both sides in comparisons
+// TestNaN 检查每个断言都拒绝 NaN，比较大小时不论 NaN 在哪一侧
 func TestNaN(t *testing.T) {
+	require.Panics(t, func() { mustnum.Nice(math.NaN()) })
+	require.Panics(t, func() { mustnum.Zero(math.NaN()) })
+
 	require.Panics(t, func() { mustnum.Less(math.NaN(), 1) })
 	require.Panics(t, func() { mustnum.Less(1, math.NaN()) })
 	require.Panics(t, func() { mustnum.Lt(math.NaN(), 1) })

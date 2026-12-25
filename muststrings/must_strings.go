@@ -20,7 +20,7 @@ import (
 // Length 期望字符串的长度为 n。如果长度不是 n，则触发 panic。
 func Length(a string, n int) {
 	if len(a) != n {
-		mustpanic.WithMessage(1, "LENGTH MISMATCH(NOT MATCH)", zap.Int("len", len(a)), zap.Int("n", n))
+		mustpanic.WithMessage(1, "LENGTH MISMATCH(SHOULD BE N)", zap.Int("len", len(a)), zap.Int("n", n))
 	}
 }
 
@@ -28,7 +28,7 @@ func Length(a string, n int) {
 // Len 是 Length 的缩写，功能相同。如果长度不是 n，则触发 panic。
 func Len(a string, n int) {
 	if len(a) != n {
-		mustpanic.WithMessage(1, "LENGTH MISMATCH(NOT MATCH)", zap.Int("len", len(a)), zap.Int("n", n))
+		mustpanic.WithMessage(1, "LENGTH MISMATCH(SHOULD BE N)", zap.Int("len", len(a)), zap.Int("n", n))
 	}
 }
 

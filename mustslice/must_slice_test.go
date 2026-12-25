@@ -8,10 +8,15 @@
 package mustslice_test
 
 import (
+	"net"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"github.com/yylego/must/mustslice"
+	"github.com/yylego/zaplog"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
+	"go.uber.org/zap/zaptest/observer"
 )
 
 // TestEquals tests matching slices
@@ -25,6 +30,32 @@ func TestEquals(t *testing.T) {
 	require.Panics(t, func() {
 		mustslice.Equals([]string{"a"}, []string{"b"})
 	})
+
+	require.Panics(t, func() {
+		mustslice.Equals([]int{1, 2, 3}, []int{1, 2})
+	})
+}
+
+// TestEquals_LogFields checks the log shows the first mismatched item when the lengths match
+// TestEquals_LogFields 检查长度相同时，日志写出第一个不同的元素
+func TestEquals_LogFields(t *testing.T) {
+	core, logs := observer.New(zapcore.DebugLevel)
+	saved := zaplog.LOGS
+	zaplog.LOGS = zaplog.NewSkipLogs(zap.New(core))
+	t.Cleanup(func() { zaplog.LOGS = saved })
+
+	require.Panics(t, func() { mustslice.Equals([]int{1, 2, 3}, []int{1, 8, 9}) })
+
+	entries := logs.TakeAll()
+	require.Len(t, entries, 1)
+	require.Equal(t, map[string]any{"idx": int64(1), "a": int64(2), "b": int64(8)}, entries[0].ContextMap())
+}
+
+// TestNamedType checks Have and Nice return the named slice type, with its methods intact
+// TestNamedType 检查 Have 和 Nice 返回原来的自定义切片类型，类型上的方法照常可用
+func TestNamedType(t *testing.T) {
+	require.Equal(t, "10.0.0.1", mustslice.Have(net.IPv4(10, 0, 0, 1)).String())
+	require.Equal(t, "10.0.0.1", mustslice.Nice(net.IPv4(10, 0, 0, 1)).String())
 }
 
 // TestDiff tests slice difference assertion
@@ -63,6 +94,16 @@ func TestContains(t *testing.T) {
 
 	require.Panics(t, func() {
 		mustslice.Contains([]int{1, 2, 3}, 4)
+	})
+}
+
+// TestNotContains checks NotContains passes when the element is absent and panics when it is present
+// TestNotContains 检查 NotContains 在元素不存在时通过，在元素存在时 panic
+func TestNotContains(t *testing.T) {
+	mustslice.NotContains([]string{"a", "b", "c"}, "d")
+
+	require.Panics(t, func() {
+		mustslice.NotContains([]int{1, 2, 3}, 3)
 	})
 }
 

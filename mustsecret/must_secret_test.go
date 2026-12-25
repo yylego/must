@@ -82,8 +82,8 @@ func TestSane(t *testing.T) {
 		mustsecret.Sane("abc", "xyz")
 	})
 
-	require.Panics(t, func() {
-		mustsecret.Sane(0, 0)
+	require.PanicsWithError(t, "VALUE IS ZERO(SHOULD BE NON-ZERO)", func() {
+		mustsecret.Sane("", "xyz")
 	})
 }
 

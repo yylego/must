@@ -16,11 +16,16 @@ import (
 	"go.uber.org/zap"
 )
 
-// Equals checks if two slices match, panics if not.
-// Equals 检查两个切片是否相等，不相等则触发 panic。
+// Equals checks if two slices match, panics if not. The log shows both lengths when these mismatch, and the first mismatched item when these match.
+// Equals 检查两个切片是否相等，不相等则触发 panic。长度不同时日志写两个长度，长度相同时写第一个不同的元素。
 func Equals[V comparable](a, b []V) {
-	if !slices.Equal(a, b) {
-		mustpanic.WithMessage(1, "NOT SAME(SHOULD BE SAME)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
+	if len(a) != len(b) {
+		mustpanic.WithMessage(1, "SLICES NOT SAME(SHOULD BE SAME)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
+	}
+	for idx := range a {
+		if a[idx] != b[idx] {
+			mustpanic.WithMessage(1, "SLICES NOT SAME(SHOULD BE SAME)", zap.Int("idx", idx), zap.Any("a", a[idx]), zap.Any("b", b[idx]))
+		}
 	}
 }
 
@@ -28,7 +33,7 @@ func Equals[V comparable](a, b []V) {
 // Diff 检查两个切片是否不同，如果相等则触发 panic。
 func Diff[V comparable](a, b []V) {
 	if slices.Equal(a, b) {
-		mustpanic.WithMessage(1, "ARE SAME(SHOULD BE DIFFERENT)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
+		mustpanic.WithMessage(1, "SLICES ARE SAME(SHOULD BE DIFFERENT)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
 	}
 }
 
@@ -36,7 +41,7 @@ func Diff[V comparable](a, b []V) {
 // Different 检查两个切片是否不同，如果相等则触发 panic。
 func Different[V comparable](a, b []V) {
 	if slices.Equal(a, b) {
-		mustpanic.WithMessage(1, "ARE SAME(SHOULD BE DIFFERENT)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
+		mustpanic.WithMessage(1, "SLICES ARE SAME(SHOULD BE DIFFERENT)", zap.Int("len_a", len(a)), zap.Int("len_b", len(b)))
 	}
 }
 
@@ -56,9 +61,17 @@ func Contains[T comparable](a []T, v T) {
 	}
 }
 
-// Have function ensures the slice is not vacant, panics if it is.
-// Have 确保切片不为空，为空则触发 panic。
-func Have[T any](a []T) []T {
+// NotContains checks if a slice does not contain a specific element, panics if it does.
+// NotContains 检查切片是否不包含某个特定元素，包含则触发 panic。
+func NotContains[T comparable](a []T, v T) {
+	if slices.Contains(a, v) {
+		mustpanic.WithMessage(1, "VALUE IN SLICE(SHOULD NOT BE IN)", zap.Int("len", len(a)), zap.Any("v", v))
+	}
+}
+
+// Have ensures the slice is not vacant, and returns it if it contains elements. Panics if vacant.
+// Have 确保切片不为空，为空则触发 panic；否则返回该切片。
+func Have[S ~[]T, T any](a S) S {
 	if len(a) == 0 {
 		mustpanic.WithMessage(1, "SLICE IS EMPTY(SHOULD HAVE ITEMS)")
 	}
@@ -67,7 +80,7 @@ func Have[T any](a []T) []T {
 
 // Nice ensures the slice is not vacant, and returns it if it contains elements.
 // Nice 确保切片不为空，若切片有元素则返回它。
-func Nice[T any](a []T) []T {
+func Nice[S ~[]T, T any](a S) S {
 	if len(a) == 0 {
 		mustpanic.WithMessage(1, "SLICE IS EMPTY(SHOULD HAVE ITEMS)")
 	}
@@ -78,7 +91,7 @@ func Nice[T any](a []T) []T {
 // Zero 确保切片为空，若有元素则触发 panic。
 func Zero[T any](a []T) {
 	if len(a) != 0 {
-		mustpanic.WithMessage(1, "SLICE NOT EMPTY(SHOULD BE EMPTY)")
+		mustpanic.WithMessage(1, "SLICE NOT EMPTY(SHOULD BE EMPTY)", zap.Int("len", len(a)))
 	}
 }
 
@@ -86,7 +99,7 @@ func Zero[T any](a []T) {
 // None 确保切片内容为空，若有元素则 panic。
 func None[T any](a []T) {
 	if len(a) != 0 {
-		mustpanic.WithMessage(1, "SLICE NOT EMPTY(SHOULD BE EMPTY)")
+		mustpanic.WithMessage(1, "SLICE NOT EMPTY(SHOULD BE EMPTY)", zap.Int("len", len(a)))
 	}
 }
 
@@ -94,7 +107,7 @@ func None[T any](a []T) {
 // Length 检查切片的长度是否等于期望值，不等则触发 panic。
 func Length[T any](a []T, n int) {
 	if len(a) != n {
-		mustpanic.WithMessage(1, "LENGTH MISMATCH(NOT MATCH)", zap.Int("len", len(a)), zap.Int("n", n))
+		mustpanic.WithMessage(1, "LENGTH MISMATCH(SHOULD BE N)", zap.Int("len", len(a)), zap.Int("n", n))
 	}
 }
 
@@ -102,6 +115,6 @@ func Length[T any](a []T, n int) {
 // Len 检查切片的长度是否等于期望值，不等则触发 panic。
 func Len[T any](a []T, n int) {
 	if len(a) != n {
-		mustpanic.WithMessage(1, "LENGTH MISMATCH(NOT MATCH)", zap.Int("len", len(a)), zap.Int("n", n))
+		mustpanic.WithMessage(1, "LENGTH MISMATCH(SHOULD BE N)", zap.Int("len", len(a)), zap.Int("n", n))
 	}
 }

@@ -9,6 +9,7 @@ package must_test
 
 import (
 	"io"
+	"net"
 	"runtime"
 	"testing"
 
@@ -340,6 +341,10 @@ func TestHave(t *testing.T) {
 	must.Have([]string{"abc", "xyz"})
 	must.Have([]float64{0.0})
 
+	// The result keeps the named slice type, with its methods intact
+	// 返回值保留原来的自定义切片类型，类型上的方法照常可用
+	require.Equal(t, "10.0.0.1", must.Have(net.IPv4(10, 0, 0, 1)).String())
+
 	require.Panics(t, func() {
 		must.Have([]uint64{})
 	})
@@ -402,6 +407,16 @@ func TestContains(t *testing.T) {
 	})
 }
 
+// TestNotContains checks NotContains passes when the value is absent and panics when it is present
+// TestNotContains 检查 NotContains 在值不存在时通过，在值存在时 panic
+func TestNotContains(t *testing.T) {
+	must.NotContains([]string{"a", "b", "c"}, "d")
+
+	require.Panics(t, func() {
+		must.NotContains([]int{1, 2, 3}, 3)
+	})
+}
+
 // Example test struct
 // 示例测试结构体
 type Example struct {
@@ -452,10 +467,10 @@ func TestPanicCause(t *testing.T) {
 }
 
 // TestLogSite checks the log points at the line that calls the assertion
-// SameNice and Sane check through must2, which adds one frame, and the log has to skip that frame too
+// The log of SameNice and Sane also names the value that is zero
 //
 // TestLogSite 检查日志指向调用断言的那一行
-// SameNice 和 Sane 经过 must2 检查，多隔一层，日志同样要跳过这一层
+// SameNice 和 Sane 的日志还要写对是哪个值为零
 func TestLogSite(t *testing.T) {
 	core, logs := observer.New(zapcore.DebugLevel)
 	saved := zaplog.LOGS
@@ -467,8 +482,8 @@ func TestLogSite(t *testing.T) {
 	require.Panics(t, func() { must.Done(cause) })
 	require.Panics(t, func() { must.True(false) })
 	require.Panics(t, func() { must.Full[int](nil) })
-	require.Panics(t, func() { must.SameNice(1, 2) })
-	require.Panics(t, func() { must.Sane(1, 0) })
+	require.Panics(t, func() { must.SameNice(5, 0) })
+	require.Panics(t, func() { must.Sane(5, 0) })
 	require.True(t, ok)
 
 	entries := logs.TakeAll()
@@ -477,6 +492,8 @@ func TestLogSite(t *testing.T) {
 		require.Equal(t, path, entry.Caller.File)
 		require.Equal(t, line+1+idx, entry.Caller.Line)
 	}
+	require.Equal(t, map[string]any{"b": int64(0)}, entries[3].ContextMap())
+	require.Equal(t, map[string]any{"b": int64(0)}, entries[4].ContextMap())
 }
 
 // TestIse_LogFields checks the log of Ise shows both errors

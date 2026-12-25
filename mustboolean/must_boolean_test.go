@@ -15,6 +15,14 @@ func TestTrue(t *testing.T) {
 	})
 }
 
+func TestFalse(t *testing.T) {
+	mustboolean.False(false)
+
+	require.Panics(t, func() {
+		mustboolean.False(true)
+	})
+}
+
 func TestConflict(t *testing.T) {
 	// Zero true - should pass
 	mustboolean.Conflict()

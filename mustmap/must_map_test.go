@@ -8,10 +8,15 @@
 package mustmap_test
 
 import (
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"github.com/yylego/must/mustmap"
+	"github.com/yylego/zaplog"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
+	"go.uber.org/zap/zaptest/observer"
 )
 
 // TestEquals tests matching maps
@@ -35,6 +40,33 @@ func TestEquals(t *testing.T) {
 			"b": 2,
 		})
 	})
+
+	require.Panics(t, func() {
+		mustmap.Equals(map[string]int{"a": 1, "b": 2}, map[string]int{"a": 1})
+	})
+}
+
+// TestEquals_LogFields checks the log shows the mismatched item when the lengths match
+// TestEquals_LogFields 检查长度相同时，日志写出不同的那一项
+func TestEquals_LogFields(t *testing.T) {
+	core, logs := observer.New(zapcore.DebugLevel)
+	saved := zaplog.LOGS
+	zaplog.LOGS = zaplog.NewSkipLogs(zap.New(core))
+	t.Cleanup(func() { zaplog.LOGS = saved })
+
+	require.Panics(t, func() { mustmap.Equals(map[string]int{"a": 1, "b": 2}, map[string]int{"a": 1, "b": 3}) })
+
+	entries := logs.TakeAll()
+	require.Len(t, entries, 1)
+	require.Equal(t, map[string]any{"k": "b", "a": int64(2), "b": int64(3)}, entries[0].ContextMap())
+}
+
+// TestNamedType checks Have and Nice return the named map type, with its methods intact
+// TestNamedType 检查 Have 和 Nice 返回原来的自定义 map 类型，类型上的方法照常可用
+func TestNamedType(t *testing.T) {
+	head := http.Header{"Accept": []string{"text/html"}}
+	require.Equal(t, "text/html", mustmap.Have(head).Get("Accept"))
+	require.Equal(t, "text/html", mustmap.Nice(head).Get("Accept"))
 }
 
 // TestDiff tests map difference assertion
@@ -193,6 +225,26 @@ func TestLen(t *testing.T) {
 
 	require.Panics(t, func() {
 		mustmap.Len(map[string]int{"a": 1, "b": 2}, 3)
+	})
+}
+
+// TestContains checks Contains passes when the map has the item and panics when it is absent
+// TestContains 检查 Contains 在键存在时通过，在键不存在时 panic
+func TestContains(t *testing.T) {
+	mustmap.Contains(map[string]int{"a": 0}, "a")
+
+	require.Panics(t, func() {
+		mustmap.Contains(map[string]int{"a": 0}, "b")
+	})
+}
+
+// TestNotContains checks NotContains passes when the item is absent and panics when the map has it
+// TestNotContains 检查 NotContains 在键不存在时通过，在键存在时 panic
+func TestNotContains(t *testing.T) {
+	mustmap.NotContains(map[string]int{"a": 0}, "b")
+
+	require.Panics(t, func() {
+		mustmap.NotContains(map[string]int{"a": 0}, "a")
 	})
 }
 

@@ -42,11 +42,13 @@ func Same[V comparable](a, b V) {
 // Sane means same && nice
 // Sane 期望值相等且非零。如果值不相等/为零，则触发 panic。如果条件满足，则返回该值。
 func Sane[V comparable](a, b V) V {
+	// Check zero first: a missing secret gets reported as zero, not as a mismatch
+	// 先检查零值：没配置的机密报成零值，不报成不相等
+	if a == utils.Zero[V]() || b == utils.Zero[V]() {
+		mustpanic.WithMessage(1, "VALUE IS ZERO(SHOULD BE NON-ZERO)") // not show data in the log message
+	}
 	if a != b {
 		mustpanic.WithMessage(1, "VALUES NOT SAME(SHOULD BE SAME)") // not show data in the log message
-	}
-	if a == utils.Zero[V]() {
-		mustpanic.WithMessage(1, "VALUE IS ZERO(SHOULD BE NON-ZERO)") // not show data in the log message
 	}
 	return a
 }
